@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "RectangleCovers.franzblau_growth",
+    "RectangleCovers.franzblau_unbounded",
+    "RectangleCovers.franzblau_both_growth",
+    "RectangleCovers.franzblau_both_unbounded",
+    "RectangleCovers.deletion_order_irrelevant",
+    "RectangleCovers.deletion_unbounded",
+    "RectangleCovers.three_halves",
+    "RectangleCovers.close_to_three_halves"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

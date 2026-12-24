@@ -1,0 +1,75 @@
+✔ [1786/1918] Built RectangleCovers.Statement (2.4s)
+✔ [2040/2082] Built RectangleCovers.Plan (514ms)
+✔ [2053/2082] Built RectangleCovers.Runs (818ms)
+✔ [2054/2088] Built RectangleCovers.Boxes (467ms)
+✔ [2061/2088] Built RectangleCovers.Start (426ms)
+✔ [2063/2094] Built RectangleCovers.Cells (544ms)
+✔ [2072/2094] Built RectangleCovers.Place (953ms)
+✔ [2074/2096] Built RectangleCovers.Region (484ms)
+✔ [2082/2096] Built RectangleCovers.StepFields (497ms)
+✔ [2083/2096] Built RectangleCovers.InsRun (1.2s)
+✔ [2084/2104] Built RectangleCovers.BaseRun (828ms)
+✔ [2093/2104] Built RectangleCovers.StepGood (518ms)
+✔ [2099/2128] Built RectangleCovers.StepCount (504ms)
+✔ [2122/2138] Built RectangleCovers.BothStatement (405ms)
+✔ [2126/2138] Built RectangleCovers.Main (620ms)
+✔ [2132/2174] Built RectangleCovers.Check (428ms)
+✔ [2267/2322] Built RectangleCovers.ThreeStatement (383ms)
+✔ [2272/2326] Built RectangleCovers.Both (659ms)
+✔ [2274/2326] Built RectangleCovers.Faithful (706ms)
+✔ [2276/2326] Built RectangleCovers.ThreeRegion (873ms)
+✔ [2280/2326] Built RectangleCovers.ThreeBasic (455ms)
+✔ [2292/2369] Built RectangleCovers.ThreeUpper (687ms)
+✔ [2307/2373] Built RectangleCovers.ThreeGood (5.6s)
+⚠ [2308/2373] Built RectangleCovers.ThreeGaps (5.1s)
+warning: RectangleCovers/ThreeGaps.lean:158:6: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: RectangleCovers/ThreeGaps.lean:158:6: Unused tactic linter: `exact apart_of_gap hO (by simp only [cx]; omega) (by simp only [cy]; omega)` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: RectangleCovers/ThreeGaps.lean:179:6: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: RectangleCovers/ThreeGaps.lean:180:6: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: RectangleCovers/ThreeGaps.lean:179:6: Unused tactic linter: `exact apart_of_gap hG (by simp only [cx]; omega) (by simp only [cy]; omega)` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: RectangleCovers/ThreeGaps.lean:180:6: Unused tactic linter: `exact apart_of_gap hG' (by simp only [cx]; omega) (by simp only [cy]; omega)` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+✔ [2317/2377] Built RectangleCovers.BothCheck (442ms)
+✔ [2327/2377] Built RectangleCovers.ThreeLower (569ms)
+⚠ [2329/2377] Built Challenge (521ms)
+warning: Challenge.lean:233:8: declaration uses `sorry`
+warning: Challenge.lean:238:8: declaration uses `sorry`
+warning: Challenge.lean:244:8: declaration uses `sorry`
+warning: Challenge.lean:250:8: declaration uses `sorry`
+warning: Challenge.lean:256:8: declaration uses `sorry`
+warning: Challenge.lean:262:8: declaration uses `sorry`
+warning: Challenge.lean:267:8: declaration uses `sorry`
+warning: Challenge.lean:272:8: declaration uses `sorry`
+✔ [2330/2377] Built RectangleCovers.DelStatement (438ms)
+✔ [2336/2377] Built RectangleCovers.DelCells (609ms)
+✔ [2338/2377] Built RectangleCovers.ThreeMain (744ms)
+✔ [2339/2377] Built RectangleCovers.DelNum (902ms)
+✔ [2342/2377] Built RectangleCovers.DelFaithful (476ms)
+✔ [2343/2377] Built RectangleCovers.DelDouble (728ms)
+✔ [2344/2377] Built RectangleCovers.DelPlan (511ms)
+✔ [2348/2377] Built RectangleCovers.ThreeCheck (417ms)
+✔ [2349/2377] Built RectangleCovers.ThreeFaithful (816ms)
+✔ [2352/2377] Built RectangleCovers.DelPlace (1.0s)
+✔ [2354/2377] Built RectangleCovers.DelTime (1.1s)
+✔ [2356/2377] Built RectangleCovers.DelRegion (475ms)
+✔ [2357/2377] Built RectangleCovers.DelRun (1.0s)
+✔ [2360/2377] Built RectangleCovers.DelBase (1.7s)
+✔ [2362/2377] Built RectangleCovers.DelStep (592ms)
+✔ [2364/2377] Built RectangleCovers.DelHubs (723ms)
+✔ [2366/2377] Built RectangleCovers.DelStart (1.1s)
+✔ [2367/2377] Built RectangleCovers.DelCount (605ms)
+✔ [2370/2377] Built RectangleCovers.DelMain (3.7s)
+✔ [2372/2377] Built Solution (451ms)
+✔ [2373/2377] Built RectangleCovers.DelCheck (428ms)
+Build completed successfully (2377 jobs).

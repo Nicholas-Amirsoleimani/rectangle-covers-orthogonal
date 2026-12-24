@@ -1,0 +1,1441 @@
+\documentclass[11pt]{amsart}
+
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{calc,arrows.meta,patterns}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=1em
+
+% ------------------------------------------------------------ statements
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+% ------------------------------------------------------------ macros
+\newcommand{\pb}{\bar p}
+\newcommand{\PE}{\emph{Partition\slash Extend}}
+\newcommand{\cY}{\mathcal Y}
+\newcommand{\cB}{\mathcal B}
+\newcommand{\pst}{p^*}
+\newcommand{\pstt}{p^{*\prime}}
+\newcommand{\Ph}{\widehat P}
+\newcommand{\step}[1]{\smallskip\noindent\emph{#1}}
+% styles shared by all figures
+\definecolor{lightq}{gray}{0.90}
+\definecolor{darkq}{gray}{0.72}
+\tikzset{
+  room/.style={draw=black,fill=lightq,even odd rule,line width=0.8pt,line join=round},
+  piece/.style={line width=0.6pt},
+  cut/.style={line width=0.6pt,dash pattern=on 2.2pt off 1.6pt},
+  lab/.style={font=\footnotesize,inner sep=1.5pt},
+  slab/.style={font=\scriptsize,inner sep=1pt},
+}
+\begin{document}
+
+\title[Covering orthogonal polygons with rectangles]{Covering orthogonal polygons with rectangles:\\ Franzblau's heuristic and a question of Erd\H{o}s}
+\author{Nicholas Amirsoleimani}
+\address{Independent researcher}
+\email{namir@berkeley.edu}
+\date{23 December 2026}
+\subjclass[2020]{Primary 68W25; Secondary 05B50, 52C15, 68U05}
+\keywords{Rectangle cover, orthogonal polygon, polyomino, holes, approximation algorithm,
+sweep-line heuristic, antirectangle}
+
+\begin{abstract}
+In 1989, Franzblau analyzed a simple heuristic for covering an orthogonal polygon with rectangles.
+The polygon is a union of cells of the integer grid. The heuristic cuts it into rectangles along
+horizontal lines, extends each one vertically as far as possible, and deletes duplicates. Let
+$\theta$ be the minimum number of rectangles needed to cover the polygon. Franzblau conjectured
+that the heuristic never produces more than $3\theta$ rectangles, and also that it stays within
+some constant factor of $\theta$. We show that both conjectures are false. For every $m$, we
+construct a connected polygon, in general with holes, that is a union of $k\le2^{2^m}$ rectangles,
+while the heuristic produces at least $\bigl(1+\frac12(1+\frac12+\dots+\frac1{m+1})\bigr)k$. So the
+ratio between the number of rectangles it produces and $\theta$ is unbounded. This answers a
+question of Anil Kumar and Ramesh (2003), whose analysis shows that this ratio is
+$O(\sqrt{\log\theta})$. With a small change to these polygons, the ratio stays unbounded even for
+the better of the horizontal and vertical versions. A second construction shows that the ratio also
+remains unbounded if covered rectangles are deleted afterward, as Franzblau suggested. A polygon
+that is a union of only $52$ rectangles refutes the first conjecture directly: in both versions,
+the heuristic produces $157>3\cdot52$ rectangles. In the second part, we compare $\theta$ with
+$\alpha$, the maximum number of cells of the polygon such that no two lie in a common rectangle
+contained in the polygon. Erd\H{o}s asked whether $\theta/\alpha$ is bounded. We construct polygons
+for which this ratio is arbitrarily close to $3/2$. In the other direction, we prove that
+$\theta\le2\alpha+h-1$ for polygons with $h$ holes, and that $\theta\le(3w-2)\alpha$ if every
+rectangle in the polygon has a side of length at most $w$. Erd\H{o}s's question remains open.
+\end{abstract}
+
+\maketitle
+
+%=====================================================================
+\section{Introduction}\label{sec:intro}
+
+The art gallery problem asks how few guards can see a whole polygon \cite{Shermer26}. Covering an orthogonal polygon with few rectangles is a close relative of it, and it has open questions of its own. This paper is about two of them, one reported in 1981 and one stated in 1989.
+
+\subsection{The problem}
+We want to cover an orthogonal polygon, which may have holes, with as few rectangles as possible. The rectangles have to lie in the polygon, and they may overlap.
+As in \cite{CKSS81,Franzblau89}, we work on the integer grid. A \emph{region} $R$ is a finite nonempty set of unit squares of the grid, which we call \emph{cells}. The cell $(x,y)$ lies in
+column $x$ and row $y$, and we number the rows downward. A \emph{rectangle in $R$} is a set of cells
+\[
+[a,b)\times[c,d)=\{(x,y):a\le x<b,\ c\le y<d\}\subseteq R\qquad(a<b,\ c<d).
+\]
+For integers $a\le b$ we also write $[a,b]$ instead of $[a,b+1)$. The \emph{box spanned by} two cells is the smallest set of the form $[a,b]\times[c,d]$ that contains both of them. Two cells of $R$ lie in a common rectangle in $R$ if and only if the box that they span is contained in $R$.
+In order to show that they do not, it is therefore enough to name a cell of this box that is not in $R$.
+
+Let $\theta(R)$ be the smallest number of rectangles in $R$ whose union is $R$. An \emph{antirectangle} is a set of cells of $R$ no two of which lie in a common rectangle in $R$, and
+$\alpha(R)$ is the largest size of an antirectangle. Clearly, $\alpha(R)\le\theta(R)$.
+
+We call $R$ \emph{connected} if any two of its cells are joined by a path of cells of $R$ in which consecutive cells share a side. Two cells of $R$ form a \emph{corner contact} if they
+share only a corner and the other two cells at this corner do not belong to $R$. A connected region without corner contacts is the same thing as an orthogonal polygon with holes on the grid in the strict sense: its boundary consists of
+pairwise disjoint simple polygons. All examples that we construct in our theorems are of this kind.
+
+A \emph{hole} of $R$ is a bounded component of the complement of $R$; here two cells of the complement that touch in a corner count as adjacent. For regions without corner contacts, these are the holes in the usual sense.
+
+Finding $\theta$ is NP-hard, even for polygons without holes \cite{CR94}, and for polygons with holes there is no polynomial-time approximation scheme unless $\mathrm P=\mathrm{NP}$ \cite{BD97}; see \cite[p.~1509]{AKR03}. For polygons without holes,
+Franzblau \cite{Franzblau89} gave a fast algorithm that uses at most $2\theta$ rectangles. For polygons with holes, the best factor known is $O(\sqrt{\log n})$, due to
+Anil Kumar and Ramesh \cite{AKR03} (see also \cite[p.~3]{Browne26}), where $n$ is the smaller of the numbers of horizontal and of vertical lines that contain an edge \cite[p.~1511]{AKR03}. Whether some polynomial-time algorithm achieves a constant factor is open \cite[arXiv version, p.~13]{BasuRoy25}.
+
+\subsection{Franzblau's heuristic}
+The algorithm of \cite{Franzblau89} is called \PE. It works as follows (Figure~\ref{fig:heuristic}).
+\begin{enumerate}
+\item \emph{Partition} $R$ into rectangles by cutting along all horizontal chords, that is, along the horizontal segments that run inside $R$ from a reflex corner to the boundary.
+\item \emph{Extend} each of these rectangles upward and downward in $R$ as far as possible. Delete repeated rectangles.
+\end{enumerate}
+Let $p(R)$ be the number of rectangles after step (1), and $\pb(R)$ the number after step (2). Write $\pb'(R)$ for the number that the algorithm yields if it is used with rows and columns exchanged.
+Franzblau proved that $p\le2\theta+h-1$ if $R$ is connected and has $h$ holes, and that $\pb=O(\alpha\log\alpha)$, so $\pb=O(\theta\log\theta)$ \cite[Theorems~1 and~2]{Franzblau89}. Two conjectures are stated in the paper:
+\begin{enumerate}
+\item[(F1)] ``In our examples, the number of rectangles produced is at most $3\theta$, which we conjecture is the correct upper bound.'' \cite[p.~308]{Franzblau89}
+\item[(F2)] ``We conjecture that the number of rectangles is within a constant factor of the minimum for an arbitrary rectilinear polygon, though we have not been able to prove this.'' \cite[p.~319]{Franzblau89}
+\end{enumerate}
+Heinrich-Litan and L\"ubbecke \cite[p.~2]{HLL07} mention (F1) as a conjecture as well. In Najman's thesis, the bounds $\pb\le4\theta$, $\pb\le3\theta$ and $\pb\le\frac83\theta$ are derived one after the other \cite[pp.~31--32]{Najman14}; the second one is (F1). Theorem~\ref{thm:growth} below shows that no bound of this kind holds for all regions.
+
+The algorithm of Anil Kumar and Ramesh is the same as \PE{} with rows and columns exchanged: it takes a rectangle for every maximal vertical strip of cells and extends
+it to both sides \cite[p.~1512]{AKR03}. Their analysis therefore shows that $\pb$ and $\pb'$ are at most $O(\sqrt{\log\theta})\,\theta$; see Section~\ref{sec:both}.
+
+\begin{figure}[t]
+\centering
+\input{figs/fig_heuristic}
+\caption{\PE. (a)~A region and the cuts along its horizontal chords. (b)~The four rectangles after extending. (c)~Three rectangles are enough.}\label{fig:heuristic}
+\end{figure}
+
+We show that both conjectures are false. Let $H_j=1+\frac12+\dots+\frac1j$.
+
+\begin{theorem}\label{thm:growth}
+For every integer $m\ge0$ there is a connected region $P_m$ without corner contacts that is a union of $k_m\le2^{2^m}$ rectangles and satisfies
+\[
+\pb(P_m)\ \ge\ \Bigl(1+\tfrac12H_{m+1}\Bigr)k_m .
+\]
+\end{theorem}
+
+Since $\theta(P_m)\le k_m$ and $H_{m+1}>\ln(m+2)$, we get $\pb(P_m)/\theta(P_m)>1+\frac12\ln(m+2)$, and no constant factor is possible. In terms of $\theta=\theta(P_m)$ the ratio is at least
+$1+\frac12\ln(2+\log_2\log_2\theta)$. This grows extremely slowly; the bound of Theorem~\ref{thm:growth} exceeds $3$ only from $m=30$ on. But (F1) already fails for a polygon of moderate size.
+
+\begin{theorem}\label{thm:small}
+There is a connected region $R$ without corner contacts, with $90$ columns and $101$ rows, such that $\theta(R)=52$ and $\pb(R)=\pb'(R)=157>3\cdot52$.
+\end{theorem}
+
+Franzblau suggested two ways to improve the heuristic \cite[p.~319]{Franzblau89}. The first is to run it both horizontally and vertically and take the better cover. By Theorem~\ref{thm:small}, this does not save (F1). In Section~\ref{sec:both}, we modify the regions $P_m$ so that $\min(\pb,\pb')/\theta$ is unbounded as well. The second is to keep deleting rectangles contained in the union of narrower rectangles in the cover, as long as possible. For the region in Theorem~\ref{thm:small}, this leaves only $62$ rectangles, or $60$ if we exchange rows and columns (program \texttt{check\_52.py}). But the heuristic with this improvement achieves no constant factor either. That holds no matter in which order the rectangles are deleted, and even if we run it in both directions and take the better cover. We show this in Section~\ref{sec:deletion} (Theorem~\ref{thm:deletion}), using regions from a second construction similar to the one for Theorem~\ref{thm:growth}.
+
+In 2003, Anil Kumar and Ramesh asked ``whether there exists a polygon whose clique cover and independent set numbers are small-o of the number of necessary strips'' \cite[p.~1539]{AKR03}. In our notation, these three numbers are $\theta$, $\alpha$, and $\pb'$. The necessary strips correspond to the rectangles their algorithm produces. Since $\alpha\le\theta$, applying Theorem~\ref{thm:growth} with rows and columns exchanged shows that such polygons exist. They also asked whether the approximation factor can be brought down to $O(1)$. Our results show only that this algorithm does not achieve that, not even with the two improvements above. For other algorithms, the question remains open.
+
+\subsection{A question of Erd\H{o}s}
+Chv\'atal conjectured that $\theta=\alpha$ for all regions. Szemer\'edi found a counterexample with $\theta=8$ and $\alpha=7$, which has a hole, and Chung found one without a hole; see \cite[p.~398]{CKSS81}. On that page, the authors write: ``Erd\"os asked if $\theta/\alpha$ is bounded and we do not know the answer. Chung's example has $\theta/\alpha=\frac87$. The largest value we could achieve for $\theta/\alpha$ is $\frac{21}{17}-\varepsilon$''. They give no example for that last value, and later authors could not reconstruct one \cite[p.~2]{HLL07}, \cite[pp.~8, 14]{Najman14}. The largest value for which we found a construction in the literature is $\frac65$, obtained as a limit in Najman's thesis \cite[Section~2]{Najman14}. Erd\H{o}s's question is still open \cite[arXiv version, p.~13]{BasuRoy25}. For all regions, Franzblau's bound on $\pb$ cited above gives $\theta=O(\alpha\log\alpha)$; see also Gy\H{o}ri \cite{Gyori97}.
+
+\begin{theorem}\label{thm:threehalves}
+For all integers $m,n\ge1$ there is a connected region without corner contacts for which
+\[
+\theta=n(3m+4)\qquad\text{and}\qquad\alpha=n(2m+4)+m .
+\]
+\end{theorem}
+
+For $n=m$ we get $\theta/\alpha=\frac{3m+4}{2m+5}$. Hence $\theta/\alpha$ can be arbitrarily close to $\frac32$; we know of no region with $\theta/\alpha\ge\frac32$. Among the regions that we construct for this theorem, the smallest one with $\theta/\alpha>\frac{21}{17}\approx1.235$ has $669$ cells, $\theta=78$ and $\alpha=63$ (it is the one for $m=3$ and $n=6$).
+
+In Section~\ref{sec:fourthirds} we give a smaller example, a region with $152$ cells, $\theta=20$ and $\alpha=16$. This region also shows that two conjectures of Heinrich-Litan and L\"ubbecke \cite[p.~16]{HLL07} on the fractional version of the problem are false (Remark~\ref{rem:lp}).
+
+In the other direction, we have two bounds for special classes of regions.
+
+\begin{theorem}\label{thm:holes}
+If $R$ is connected and has $h$ holes, then $\theta(R)\le p(R)\le2\alpha(R)+h-1$.
+\end{theorem}
+
+\begin{theorem}\label{thm:thin}
+If every rectangle in $R$ has a side of length at most $w$, then $\theta(R)\le(3w-2)\,\alpha(R)$.
+\end{theorem}
+
+Theorem~\ref{thm:holes} has the same form as Franzblau's bound $p\le2\theta+h-1$, but with the smaller number $\alpha$ in place of $\theta$. When $h=0$, it gives $p\le2\alpha-1$. This case is known: it is contained in the proof of \cite[Theorem~3.8]{Browne24}, which uses the same antirectangles. For regions without holes, Gy\H{o}ri \cite{Gyori85} proved that $\theta/\alpha<2$. Heinrich-Litan and L\"ubbecke \cite[p.~8]{HLL07} considered a class similar to the one in Theorem~\ref{thm:thin}. They state that polygons of bounded width, in which every cell has a boundary cell in its ``neighborhood'', allow a constant-factor approximation by linear-programming methods. These methods compare $\theta$ with its fractional version, not with $\alpha$; see Remark~\ref{rem:lp}.
+
+The two theorems imply that a connected region with $\theta/\alpha=\varrho$ has at least $(\varrho-2)\alpha+1$ holes, and that if $\varrho>3w-2$, it contains a square of $(w+1)\times(w+1)$ cells.
+
+In Section~\ref{sec:moreholes}, we look more closely at the role of holes. A region has at most $\frac14(\alpha-2)^2$ holes. If no four vertices of a connected region with holes lie on one horizontal line, then $\theta\le3\alpha-4$. When a region is formed from a rectangle by deleting single cells, no two of them in the same row or column, we have $\theta\le2\alpha$. Allowing the deleted cells to share rows and columns makes the question as hard as for all regions: a constant bound for $\theta/\alpha$ in such regions would give one for all regions. It would even be enough to have such a bound for the case where the rows and columns with deleted cells are far apart.
+
+\subsection{About the proofs}
+Section~\ref{sec:runs} describes the heuristic in terms of runs. Theorem~\ref{thm:growth} is proved in Sections~\ref{sec:construction} and~\ref{sec:proof}. In Section~\ref{sec:both} we treat both directions together (Theorem~\ref{thm:both}), and in Section~\ref{sec:deletion} the deletion of covered rectangles (Theorem~\ref{thm:deletion}). Section~\ref{sec:small} contains the proof of Theorem~\ref{thm:small} and an explicit infinite family with $\liminf\pb/\theta\ge\frac{41}{13}$ (Theorem~\ref{thm:family}).
+The second part of the paper consists of Section~\ref{sec:threehalves} with the proof of Theorem~\ref{thm:threehalves}, Section~\ref{sec:fourthirds} with the smaller example, Section~\ref{sec:upper} with the proofs of Theorems~\ref{thm:holes} and~\ref{thm:thin}, and Section~\ref{sec:moreholes} on holes.
+
+Theorems~\ref{thm:small} and~\ref{thm:family} rest on finite computations that short programs carry out in about a second. The other proofs do not depend on a computer. The programs are at
+\url{https://github.com/Nicholas-Amirsoleimani/rectangle-covers-orthogonal}. They use exact arithmetic only, and they also test the constructions in Sections~\ref{sec:construction}, \ref{sec:both}, \ref{sec:deletion}, \ref{sec:threehalves} and~\ref{sec:fourthirds}. Theorems~\ref{thm:growth}, \ref{thm:threehalves}, \ref{thm:both} and~\ref{thm:deletion} have also been proved in Lean; see Section~\ref{sec:lean}.
+
+As far as we know, Theorems~\ref{thm:growth}, \ref{thm:small}, \ref{thm:threehalves}, \ref{thm:thin}, \ref{thm:both}, \ref{thm:deletion} and~\ref{thm:family} and the region in Section~\ref{sec:fourthirds} are new, and so is Theorem~\ref{thm:holes} for regions with holes. Apart from what is cited there, we did not find the results of Section~\ref{sec:moreholes} in the literature either, but the count of holes in Theorem~\ref{thm:number} is elementary and may be known.
+
+%=====================================================================
+\section{Runs}\label{sec:runs}
+
+A \emph{run} of $R$ is a maximal set of consecutive cells of $R$ in one row. Each run is contained in a unique rectangle in $R$ that has the same columns and is as high as possible: we extend the run upward and downward as long as all cells that we need belong to $R$.
+
+\begin{lemma}[{\cite[Lemma~3]{Franzblau89}}]\label{lem:runs}
+The rectangles produced by \PE{} are exactly the rectangles that arise by extending the runs of $R$ vertically. Hence $\pb(R)$ is the number of different rectangles that arise in this way.
+\end{lemma}
+
+\begin{proof}
+Consider two consecutive rows and a run $I$ in one of them. If the other row has a run with the same columns, then no chord separates the two runs. If $I$ has a common column with a run $I'$ in the other row that has different columns, then there is a reflex corner at an end of the common side of $I$ and $I'$, and this common side is a chord. Therefore the rectangles
+of the partition are the maximal stacks of runs with the same columns, and extending such a stack is the same as extending any of its runs.
+\end{proof}
+
+Extending a run does not change its columns. Therefore,
+\begin{equation}\label{eq:columns}
+\pb(R)\ \ge\ \text{the number of different sets of columns of runs of }R .
+\end{equation}
+This is the only property of the heuristic that we use in the proof of Theorem~\ref{thm:growth}.
+
+%=====================================================================
+\section{The construction}\label{sec:construction}
+
+We now construct the regions $P_m$ of Theorem~\ref{thm:growth}.
+
+\subsection{Plans}
+It is convenient to describe a union of rectangles by the order of their sides. A \emph{plan} $P$ consists of a finite set of $k\ge1$ names and two linear orders. For every name $i$ there are two \emph{sides}, $l_i$ (left) and $r_i$ (right), and two \emph{events}, $s_i$ (start) and $e_i$ (end).
+The first order $X$ lists the $2k$ sides from left to right, with $l_i$ before $r_i$. The second order $T$ lists the $2k$ events from top to bottom, with $s_i$ before $e_i$. We number the sides in $X$, and also the events in $T$, by $0,1,\dots,2k-1$, and we use the same letter for a side or an event and for its number. The name $i$
+stands for the rectangle $[l_i,r_i)\times[s_i,e_i)$, and we call $i$ itself a rectangle, too. The \emph{region of $P$} is the union of these $k$ rectangles.
+
+Think of a horizontal line that sweeps the region from top to bottom. After event number $\sigma$, the line is in \emph{state} $\sigma$, and the rectangles $i$ with $s_i\le\sigma<e_i$ are \emph{active}. Row $\sigma$ of the region is the union of the column intervals $[l_i,r_i)$ of the active rectangles in state $\sigma$.
+We write $(a,b)$ for the interval $[a,b)$ from a left side $a$ to a right side $b$; in this section and the next one, such a pair of sides never denotes a cell. Two intervals $(a,b)$ and $(a',b')$ \emph{overlap} if $a<b'$ and $a'<b$. Since the $2k$ sides are pairwise different, two intervals that do not overlap are not adjacent either; there is at least one column between them. So the runs of row $\sigma$
+are obtained as follows: \emph{join the active intervals into classes, by chains of overlapping intervals; the union of every class is a run.} Each run is again named by a pair $(a,b)$, where $a$ is the first left side and $b$ the last right side in its class. Let $D(P)$ be the set of all pairs $(a,b)$ that are a run in at least one state.
+
+\begin{lemma}\label{lem:plan}
+Let $R$ be the region of a plan $P$ with $k$ rectangles.
+\begin{enumerate}
+\item[(a)] $\theta(R)\le k$ and $\pb(R)\ge|D(P)|$.
+\item[(b)] $R$ has no corner contacts.
+\item[(c)] Consider the graph whose vertices are the $k$ rectangles, with an edge between two rectangles if they have a common cell. If this graph is connected, then so is $R$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part (a) is clear from \eqref{eq:columns}, and part (c) is obvious. For (b), note that two consecutive rows differ by one event. If it is a start, the lower row contains the upper one, that is, it has a cell in every column in which the upper row has one; if it is an end, the upper row contains the lower one. At a corner contact, however, each of the two rows has a cell in a column in which the
+other row has none.
+\end{proof}
+
+\subsection{Nodes and open rectangles}
+In a \emph{marked plan} some rectangles are marked as \emph{nodes} and some others as \emph{open}. No rectangle is both. Let $N$ be the number of nodes and $A$ the number of open rectangles, and assume that $N\ge1$ and $A\ge1$. For a node $t$, let $\rho_t=r_t$ be its right side and $\tau_t=s_t$ the number of the event at which it starts. For the open
+rectangles $x_1,\dots,x_A$, let $p_j$ be the left and $q_j$ the right side of $x_j$.
+
+\begin{definition}\label{def:admissible}
+A marked plan $P$ is \emph{admissible} if the following holds.
+\begin{enumerate}
+\item[(H1)] The open rectangles can be numbered such that $p_1<q_1<p_2<q_2<\dots<p_A<q_A$.
+\item[(H2)] The last $A$ events of $T$ are the ends of the open rectangles.
+\item[(H3)] For every node $t$, the side $\rho_t$ is the right end of a run in state $\tau_t$, that is, just after $t$ has started. We denote this run by $(c_t,\rho_t)$.
+\item[(H4)] For every node $t$, the run $(c_t,\rho_t)$ is the only element of $D(P)$ with the right end $\rho_t$.
+\item[(H5)] The graph in Lemma~\ref{lem:plan}(c) is connected.
+\end{enumerate}
+\end{definition}
+
+The part of $X$ from $p_j$ to $q_j$, both included, is called the \emph{window} $Z_j$. Hence, by (H1),
+\[
+X=Y_0\,Z_1\,Y_1\,Z_2\,Y_2\cdots Z_A\,Y_A
+\]
+with certain, possibly empty, parts $Y_0,\dots,Y_A$.
+
+\subsection{The first plan}
+The plan $P_0$ has two rectangles, a node $v$ and an open rectangle $x$, with $X=l_v\,l_x\,r_v\,r_x$ and $T=s_v\,s_x\,e_v\,e_x$. Its region consists of two $2\times2$ squares with a common cell (Figure~\ref{fig:growth}). The runs in the states $0,1,2$ are $(l_v,r_v)$, $(l_v,r_x)$ and $(l_x,r_x)$, and state $3$ has none. Hence $P_0$ is admissible, with $c_v=l_v$, and $|D(P_0)|=3$.
+
+\subsection{The step}
+From an admissible plan $P$ we construct a new marked plan $P'$. It consists of $A+N$ copies of $P$: one \emph{base copy} $B_j$ for every open rectangle $x_j$, and one \emph{inserted copy} $C_t$ for every node $t$. If $K$ is one of these copies and $u$ is a rectangle, a side or an event of $P$, we write $Ku$ for the corresponding object in $K$, and if $Y$ is a part of $X$, then $KY$ is the corresponding sequence of sides of $K$. See Figure~\ref{fig:step}.
+
+\step{Order from left to right.} The order $X'$ of $P'$ is
+\[
+\cY_0\,\cB_1\,\cY_1\,\cB_2\,\cY_2\cdots\cB_A\,\cY_A .
+\]
+Here $\cY_j$ consists of the parts $C_tY_j$ for all nodes $t$, one after the other (in any order), and the \emph{block} $\cB_j$ is the sequence $B_jX$ in which for every node $t$ the side $B_j\rho_t$ is replaced by
+\begin{equation}\label{eq:insert}
+C_tp_j,\quad B_j\rho_t,\quad C_t(\text{the rest of }Z_j\text{ after }p_j).
+\end{equation}
+Thus the base copies stand side by side. Every inserted copy $C_t$ extends over all of them, and its $j$-th window lies in the $j$-th base copy, around the right side of the node $B_jt$.
+
+\step{Order from top to bottom.} The order $T'$ of $P'$ is as follows. The base copies run in lockstep: we go through $T$, and every event of $T$ happens in $B_1,B_2,\dots,B_A$, one after the other. But as soon as the start of a node $t$ has happened in all base copies, the copy $C_t$ runs through all of $T$ on its own, except that the ends of its $A$ open rectangles are postponed. When all this is done, the $AN$ postponed ends follow, in any order.
+
+\step{Marks.} The nodes of $P'$ are all copies of nodes, in base copies and in inserted copies. The open rectangles of $P'$ are the $AN$ rectangles $C_tx_j$. We call them \emph{stubs}.
+
+\smallskip
+In $X'$ the sides of each copy have the same order as in $X$. In $T'$ the events of a base copy have the same order as in $T$, and so have the events of an inserted copy, except that the postponed ends come later. In particular, $P'$ is a plan. If $P$ has $k$ rectangles, then the numbers for $P'$ are
+\begin{equation}\label{eq:numbers}
+k'=(A+N)k,\qquad N'=(A+N)N,\qquad A'=AN .
+\end{equation}
+
+\begin{figure}[t]
+\centering
+\input{figs/fig_step}
+\caption{The step from $P$ to $P'$ for $A=2$, with one node $t$. The copy $C_t$ runs while the base copies stand still (gray band). After that, only its open rectangles $C_tx_1$ and $C_tx_2$ remain, the stubs. Each of them sits on the right side of a base copy of $t$ (dotted).}\label{fig:step}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\input{figs/fig_growth}
+\caption{The first regions. They are formed by $2$, $4$, $12$ and $96$ rectangles, and \PE{} yields $3$, $7$, $23$ and $196$. In $P_0$ the node is dark. In $P_1$ and $P_2$ the rectangles of the base copy are dark and those of the inserted copies are light.}\label{fig:growth}
+\end{figure}
+
+\begin{proposition}\label{prop:step}
+If $P$ is admissible, then so is $P'$, and
+\[
+|D(P')|\ \ge\ (A+N)\,|D(P)|+AN .
+\]
+\end{proposition}
+
+The idea of the proof is that every run of $P$ gives a run in each of the $A+N$ copies, and that each of the $AN$ stubs is, at the end, a run of its own. The number of rectangles grows by the factor $A+N$ exactly, but the number of different runs grows by more, because of the $AN$ stubs. What has to be shown is that the copies do not disturb each other, although the
+inserted copies cross all base copies. This works because of (H3): at the moment when $C_t$ starts to run, the side $B_j\rho_t$ is the right end of a run, so the window of $C_t$ hangs on to the base copy on one side only.
+
+\begin{proof}[Proof of Theorem~\ref{thm:growth}, assuming Proposition~\ref{prop:step}]
+Let $P_{m+1}=(P_m)'$, and let $k_m$, $N_m$, $A_m$ be the numbers for $P_m$. By Proposition~\ref{prop:step} all plans $P_m$ are admissible, and by Lemma~\ref{lem:plan} their regions, which we also denote by $P_m$, are connected and have no corner contacts.
+
+We have $k_0=2$ and $N_0=A_0=1$. By \eqref{eq:numbers}, $k_m=2N_m$ for all $m$, and $N_m=(m+1)A_m$ by induction, because $N(A+N)=(m+1)A\cdot(m+2)A=(m+2)A'$ if $N=(m+1)A$. Moreover, $A_m=k_m/(2(m+1))$, so
+\[
+k_{m+1}=(A_m+N_m)k_m=(m+2)A_mk_m=\frac{m+2}{2(m+1)}\,k_m^2\le k_m^2 ,
+\]
+and hence $k_m\le2^{2^m}$. Let $D_m=|D(P_m)|$. Then $D_0/N_0=3$, and by Proposition~\ref{prop:step}
+\[
+\frac{D_{m+1}}{N_{m+1}}\ \ge\ \frac{(A_m+N_m)D_m+A_mN_m}{(A_m+N_m)N_m}=\frac{D_m}{N_m}+\frac{A_m}{A_m+N_m}=\frac{D_m}{N_m}+\frac1{m+2} .
+\]
+Therefore $D_m/N_m\ge2+H_{m+1}$, and $\pb(P_m)\ge D_m\ge(2+H_{m+1})N_m=(1+\frac12H_{m+1})k_m$.
+\end{proof}
+
+In fact, $|D(P_m)|=(1+\frac12H_{m+1})k_m$ for all $m$; see the end of Section~\ref{sec:proof}. For $m=0,1,2,3,4$ we have $k_m=2,4,12,96,5760$ and $|D(P_m)|=3,7,23,196,12336$. For $m\le3$ the program \texttt{check\_growth.py} also finds that $\pb(P_m)=\pb'(P_m)=|D(P_m)|$.
+
+%=====================================================================
+\section{Proof of Proposition~\ref{prop:step}}\label{sec:proof}
+
+Let $P$ be admissible, with $k$ rectangles.
+
+\subsection{The states of \texorpdfstring{$P'$}{P'}}
+By (H2), in state $2k-A-1$ of $P$ exactly the open rectangles are active. By (H1) their intervals do not overlap, so the runs in this state are the $A$ pairs $(p_j,q_j)$, and in later states no other runs occur. Hence
+\begin{equation}\label{eq:early}
+\text{every element of }D(P)\text{ is a run in some state }\sigma\le2k-A-1\text{ of }P .
+\end{equation}
+Also by (H2), the inserted copy $C_t$, while it runs, passes exactly through the states $0,1,\dots,2k-A-1$ of $P$. After that only its stubs are active, until their postponed ends.
+
+Thus every state of $P'$ is of one of the following kinds.
+\begin{itemize}
+\item \emph{Base states.} No inserted copy is running. Every base copy $B_j$ is in some state $\sigma_j\ge-1$ of $P$, where $-1$ means that nothing has happened yet. Let $W$ be the set of nodes $t$ for which $C_t$ has already run. Active are the active rectangles of the base copies, and the stubs $C_tx_j$ with $t\in W$.
+\item \emph{Inserted states} $(t,\sigma)$. The copy $C_t$ is running and is in state $\sigma$ of $P$, where $0\le\sigma\le2k-A-1$. All base copies are in state $\tau_t$, and the stubs of all nodes that started before $t$ are active. The state directly after the last of these events of $C_t$ is counted here, not among the base states.
+\item \emph{Final states}, after at least one of the postponed ends. Only stubs are active.
+\end{itemize}
+
+The interval of the stub $C_tx_j$ is $(C_tp_j,C_tq_j)$. By \eqref{eq:insert}, it lies in the block $\cB_j$, the only side of a base copy in it is $B_j\rho_t$, and the intervals of different stubs do not overlap.
+
+\begin{lemma}\label{lem:base}
+In a base state let $B_j$ be in state $\sigma$ of $P$. Then every run of $P'$ lies in one block, and the runs in $\cB_j$ are the following.
+\begin{enumerate}
+\item[(a)] For every run $(a,b)$ of $P$ in state $\sigma$, the run $(B_ja,B_jb)$, or $(B_ja,C_tq_j)$ if $b=\rho_t$ for a node $t\in W$.
+\item[(b)] For every $t\in W$ such that no run $(a,b)$ of $P$ in state $\sigma$ satisfies $a<\rho_t\le b$, the stub $(C_tp_j,C_tq_j)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+All active intervals lie in single blocks. In $\cB_j$, the rectangles of $B_j$ overlap in the same way as in $P$. An active rectangle $(B_jl,B_jr)$ overlaps the stub $C_tx_j$ if and only if $l<\rho_t\le r$, because $B_j\rho_t$ is the only side of a base copy between $C_tp_j$ and $C_tq_j$. If $r>\rho_t$, the rectangle contains the stub. If $r=\rho_t$, the
+rectangle is the node $B_jt$, and its union with the stub ends at $C_tq_j$. Now, some active rectangle of $P$ satisfies $l<\rho_t\le r$ if and only if some run $(a,b)$ of $P$ satisfies $a<\rho_t\le b$, and there is at most one such run. Hence every stub is attached to at most one run of $B_j$. It does not change this run if $\rho_t<b$, and it moves the right end of this run to $C_tq_j$ if $\rho_t=b$. A
+stub that overlaps no active rectangle is a run of its own.
+\end{proof}
+
+\begin{lemma}\label{lem:inserted}
+Let $F$ be the set of runs of $P'$ in the base state just before $C_t$ starts to run. The runs in the inserted state $(t,\sigma)$ are the following.
+\begin{enumerate}
+\item[(a)] For every run $(a,b)$ of $P$ in state $\sigma$, the run $(a^*,C_tb)$, where $a^*=B_jc_t$ if $a=p_j$ for some $j$, and $a^*=C_ta$ otherwise. (So $a^*$ depends on $t$.)
+\item[(b)] All runs in $F$ that overlap none of the runs in \textup{(a)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Consider the block $\cB_j$. The sides of $C_t$ in it are those of $C_tZ_j$, and by \eqref{eq:insert} they occupy consecutive places, except that $B_j\rho_t$ stands directly after $C_tp_j$. We call the part of $\cB_j$ before $C_tp_j$ its \emph{left part}, and the part after $C_tq_j$ its \emph{right part}. They contain no side of $C_t$.
+
+In the base state just before $C_t$ runs, all base copies are in state $\tau_t$, and $t\notin W$. By (H3), $(c_t,\rho_t)$ is a run of $P$ in this state, so every other run lies entirely before $c_t$ or entirely after $\rho_t$. By Lemma~\ref{lem:base}, the runs of $F$ in $\cB_j$ are therefore
+\[
+K_j=(B_jc_t,B_j\rho_t),
+\]
+runs with both ends in the left part, and runs with both ends in the right part. Every run in $F$ lies in some block.
+
+Now let $(a,b)$ be a run of $P$ in state $\sigma$. The corresponding rectangles of $C_t$ are active and form one class, whose union is $I=(C_ta,C_tb)$. Which runs in $F$ overlap $I$? Recall that $a$ is a left side and $b$ a right side.
+\begin{itemize}
+\item A run in the left part of $\cB_j$ overlaps $I$ if and only if $a<p_j<b$. In this case $I$ contains the whole left part.
+\item $K_j$ overlaps $I$ if and only if $a\le p_j<b$. If $a<p_j$, then $K_j$ is contained in $I$. If $a=p_j$, then $K_j\cup I=(B_jc_t,C_tb)$, because $B_jc_t<C_tp_j<B_j\rho_t<C_tb$.
+\item A run in the right part of $\cB_j$ overlaps $I$ if and only if $a<q_j<b$. In this case $I$ contains the whole right part.
+\end{itemize}
+So $I$ together with all runs in $F$ that overlap it has the union $(a^*,C_tb)$. No other run in $F$ overlaps this union, since the runs in $F$ do not overlap each other. It remains to see that the unions for two different runs $(a_1,b_1)$ and $(a_2,b_2)$ of state $\sigma$ do not overlap. Let $b_1<a_2$. If $a_2^*=C_ta_2$, this is clear. If $a_2=p_j$ and $a_2^*=B_jc_t$, then
+$a_2^*$ lies in the left part of $\cB_j$, and this part comes after all sides of $C_t$ that precede $C_tp_j$; in particular, it comes after $C_tb_1$.
+\end{proof}
+
+\subsection{\texorpdfstring{$P'$}{P'} is admissible}
+\emph{(H1)} holds, since the intervals of different stubs do not overlap. \emph{(H2)} holds by construction. No node of $P'$ is a stub, since no node of $P$ is open.
+
+\emph{(H3) and (H4) for a node $B_jt$ in a base copy.} Consider a run with the right end $B_j\rho_t$. It does not occur in a final state, and in an inserted state it is one of the runs in Lemma~\ref{lem:inserted}(b), so it also occurs in a base state. By Lemma~\ref{lem:base} it has the form $(B_ja,B_j\rho_t)$, where $(a,\rho_t)$ is a run of $P$. By (H4) for $P$, $a=c_t$. Hence there is only one
+such run, $(B_jc_t,B_j\rho_t)$. It occurs just after the start of $B_jt$: this is a base state in which $B_j$ is in state $\tau_t$ and $t\notin W$, so we can apply Lemma~\ref{lem:base}(a) to the run $(c_t,\rho_t)$ of $P$.
+
+\emph{(H3) and (H4) for a node $C_tu$ in an inserted copy.} The side $C_t\rho_u$ is not a side of a base copy, and it is not the right side of a stub. Therefore, by the two lemmas, a run with this right end occurs only in inserted states $(t,\sigma)$ and has the form $(a^*,C_t\rho_u)$, where $(a,\rho_u)$ is a run of $P$. By (H4) for $P$, $a=c_u$. Thus there is only one such run, $(c_u^*,C_t\rho_u)$.
+It occurs just after the start of $C_tu$, in the inserted state $(t,\tau_u)$.
+
+\emph{(H5).} Two rectangles of the same copy that have a common cell in $P$ also have one in $P'$, because the orders are kept and postponing an end only makes a rectangle longer. Hence the rectangles of each copy are connected with each other. Furthermore, the stub $C_tx_j$ and the node $B_jt$ have a common cell for all $t$ and $j$: their intervals overlap at $B_j\rho_t$, and $B_jt$ is active while $C_t$ is running. Thus every inserted copy
+is connected with every base copy. \qed
+
+\subsection{Counting}
+We list three families of elements of $D(P')$.
+\begin{enumerate}
+\item[(1)] $(B_ja,B_jb)$ for $(a,b)\in D(P)$ and $1\le j\le A$. Let $(a,b)$ be a run of $P$ in state $\sigma$, and consider the base state just after event $\sigma$ has happened in $B_j$. By Lemma~\ref{lem:base}(a), $(B_ja,B_jb)$ is a run, unless $b=\rho_t$ for a node $t\in W$. In this case $(a,b)=(c_t,\rho_t)$ by (H4), and by (H3) this is
+also a run in state $\tau_t$. Therefore we may take $\sigma=\tau_t$ instead, and then $t\notin W$.
+\item[(2)] $(a^*,C_tb)$ for $(a,b)\in D(P)$ and every node $t$, with $a^*$ as in Lemma~\ref{lem:inserted}. By \eqref{eq:early}, $(a,b)$ is a run of $P$ in some state $\sigma\le2k-A-1$. So we can apply Lemma~\ref{lem:inserted}(a) to the state $(t,\sigma)$.
+\item[(3)] $(C_tp_j,C_tq_j)$ for every node $t$ and $1\le j\le A$. In the state just before the first postponed end, the stubs are the only active rectangles, and each of them is a run.
+\end{enumerate}
+These pairs are pairwise different. In (1), both ends belong to the same base copy, and they determine $j$, $a$ and $b$. In (2) and (3), the right end belongs to an inserted copy $C_t$. The pairs in (3) have the left end $C_tp_j$, which determines $t$ and $j$. This left end does not occur in (2), because there $p_j^*=B_jc_t$. Finally, a pair in (2) determines $t$ and $b$ by its right end, and $a$ by its left end, which is
+$C_ta$ or lies in $B_j$, and in the latter case $a=p_j$. Hence $|D(P')|\ge A\,|D(P)|+N\,|D(P)|+AN$. This completes the proof of Proposition~\ref{prop:step} and of Theorem~\ref{thm:growth}. \qed
+
+Equality holds in Proposition~\ref{prop:step}, because every run of $P'$ belongs to one of the three families: in the final states only stubs are runs, and for the other states this follows from the two lemmas. Only the runs $(B_ja,C_tq_j)$ in Lemma~\ref{lem:base}(a) need a word: they have $a=c_t$ by (H4), so they belong to the family (2), with $(p_j,q_j)\in D(P)$. Hence $|D(P_m)|=(1+\frac12H_{m+1})k_m$ for all $m$.
+
+%=====================================================================
+\section{Both directions, and the question of Anil Kumar and Ramesh}\label{sec:both}
+
+\begin{theorem}\label{thm:both}
+For every $m\ge0$ there is a connected region $Q_m$ without corner contacts such that
+\[
+\min\bigl(\pb(Q_m),\pb'(Q_m)\bigr)\ \ge\ \tfrac25\Bigl(1+\tfrac12H_{m+1}\Bigr)\,\theta(Q_m) .
+\]
+\end{theorem}
+
+\begin{proof}
+Let $k=k_m$ and $n=2k-1$. The region $P_m$ lies in the square $[0,n)\times[0,n)$, and its rows $0$ and $n-1$ are not empty. Let $P_m^{\top}$ be $P_m$ with rows and columns exchanged, moved by $n$ columns to the right and $n+1$ rows down. Let $J=[0,n)\times[n,2n+1)$, and let $Q_m=P_m\cup J\cup P_m^\top$ (Figure~\ref{fig:both}). This is a union of $2k+1$ rectangles.
+
+The rows $0,\dots,n-1$ of $Q_m$ are the rows of $P_m$, and the columns $n,\dots,2n-1$ of $Q_m$ are the rows of $P_m$. Therefore, by \eqref{eq:columns}, both $\pb(Q_m)$ and $\pb'(Q_m)$ are at least $|D(P_m)|\ge(1+\frac12H_{m+1})k$, and $\theta(Q_m)\le2k+1\le\frac52k$.
+
+The rectangle $J$ shares sides with cells in row $n-1$ of $P_m$ and in the first column of $P_m^\top$, so $Q_m$ is connected. By Lemma~\ref{lem:plan}(b) there is no corner contact in $P_m$ or in $P_m^\top$. A cell of $P_m$ and a cell of $J$ that touch in a corner have a common neighbor in row $n$, and this neighbor belongs to $J$. A cell of $P_m^\top$ and a cell of $J$ that touch in a corner have a common neighbor in column $n-1$.
+It lies in the rows of $P_m^\top$, that is, in the rows $n+1,\dots,2n$, so it belongs to $J$. Finally, no cell of $P_m$ touches a cell of $P_m^\top$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=4mm,y=-4mm]
+\draw[fill=lightq,line width=0.7pt] (0,0) rectangle (4,4);
+\draw[fill=darkq,line width=0.7pt] (0,4) rectangle (4,8.4);
+\draw[fill=lightq,line width=0.7pt] (4,4.4) rectangle (8,8.4);
+\node[lab] at (2,2) {$P_m$};
+\node[lab] at (2,6.2) {$J$};
+\node[lab] at (6,6.4) {$P_m^\top$};
+\end{tikzpicture}
+\caption{The region $Q_m$.}\label{fig:both}
+\end{figure}
+
+The regions $Q_m$ answer the question of Anil Kumar and Ramesh from the introduction for both directions at once: both $\theta/\pb'$ and $\theta/\pb$ tend to $0$. (In \cite[p.~1511]{AKR03} the clique cover number is the number of rectangles in a minimum cover, that is, $\theta$. The strips are the vertical runs, and the number of necessary strips is the number of different rectangles that we get by extending them, that is, $\pb'$.)
+
+There is no conflict with the bound $\pb'=O(\sqrt{\log\ell})\,\theta$ of \cite{AKR03}, where $\ell$ is the number of horizontal lines that contain an edge.\footnote{In \cite[p.~1511]{AKR03} it is assumed that there are at least as many vertical lines of this kind. This can be achieved by adding at most $\theta$ separate rectangles of width $1$, each of them between two
+consecutive horizontal lines. This at most doubles $\theta$, does not decrease $\pb'$, and does not change $\ell$.} All edges of a region lie on the lines through the sides of the rectangles of a minimum cover, so $\ell\le2\theta$. Let $q(s)$ be the largest value of $\pb/\theta$ for regions with $\theta\le s$. Then $q(s)$ is at least of the order of $\log\log\log s$ and at most of the order of $\sqrt{\log s}$.
+
+%=====================================================================
+\section{Deleting covered rectangles}\label{sec:deletion}
+
+We now turn to the second improvement that Franzblau suggested: after \PE, delete rectangles that are contained in the union of narrower rectangles of the cover, as long as there are any. First we show that the result does not depend on the order of the deletions. Then we construct regions for which the number of remaining rectangles is not bounded by a constant times $\theta$.
+
+\subsection{Private cells}
+We call the rectangles that \PE{} yields for a region $R$ the \emph{extended runs} of $R$; by Lemma~\ref{lem:runs} they arise by extending the runs of $R$ vertically. A cell of $R$ is \emph{private} if it lies in exactly one extended run. Let $\pst(R)$ be the number of extended runs that contain a private cell, and let $\pstt(R)$ be this number with rows and columns exchanged.
+
+For a cell $(x,y)$ of $R$ let $I(x,y)$ be the set of columns of the run that contains it. We say that the cell $(x,y)$ \emph{sees} the row $y'$ if for every row $z$ from $y$ to $y'$ (both included, $y'$ may lie above or below $y$) the cell $(x,z)$ belongs to $R$ and $I(x,y')\subseteq I(x,z)$. In particular, $(x,y)$ sees its own row.
+
+\begin{lemma}\label{lem:sees}
+Let $(x,y)$ be a cell of $R$.
+\begin{enumerate}
+\item[(a)] The run through a cell $(x,y')$ gives an extended run that contains $(x,y)$ if and only if $(x,y)$ sees the row $y'$. Every extended run that contains $(x,y)$ arises in this way.
+\item[(b)] The cell $(x,y)$ is private if and only if $I(x,y')=I(x,y)$ for all rows $y'$ that it sees.
+\item[(c)] If $(x,y)$ sees the row $y'$ and $(x,y')$ sees the row $y''$, then $(x,y)$ sees the row $y''$. If, moreover, $(x,y)$ is private, then so is $(x,y')$.
+\item[(d)] Among the rows that $(x,y)$ sees, let $y'$ be one for which $I(x,y')$ has the fewest elements. Then $(x,y')$ is private.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) The extended run of the run through $(x,y')$ contains $(x,y)$ if and only if the cells $(x',z)$ with $x'\in I(x,y')$ and $z$ from $y'$ to $y$ belong to $R$. This means that $(x,y)$ sees $y'$. If an extended run contains $(x,y)$ and arises from a run in row $y'$, then it contains $(x,y')$, and this run is the one through $(x,y')$.
+
+(b) If two extended runs contain $(x,y)$ and have the same columns, they are equal, since both are as high as possible. So $(x,y)$ is private if and only if all extended runs in (a) have the same columns. One of them has the columns $I(x,y)$, because $(x,y)$ sees its own row.
+
+(c) A row $z$ from $y$ to $y''$ lies between $y$ and $y'$ or between $y'$ and $y''$. In the first case $I(x,y'')\subseteq I(x,y')\subseteq I(x,z)$, and in the second case $I(x,y'')\subseteq I(x,z)$ by assumption. If $(x,y)$ is private, then $I(x,y'')=I(x,y)=I(x,y')$ by (b), and so $(x,y')$ is private, again by (b).
+
+(d) If $(x,y')$ sees $y''$, then $(x,y)$ sees $y''$ by (c), and $I(x,y'')\subseteq I(x,y')$. By the choice of $y'$ the two sets are equal.
+\end{proof}
+
+\begin{lemma}\label{lem:deletion}
+Start with all extended runs of $R$, and delete rectangles one at a time and as long as possible according to one of the following rules:
+\begin{enumerate}
+\item[(i)] a rectangle can be deleted if it is contained in the union of the other rectangles that are still present;
+\item[(ii)] a rectangle can be deleted if it is contained in the union of the narrower rectangles that are still present.
+\end{enumerate}
+For both rules and for every order of the deletions, the remaining rectangles are exactly the extended runs that contain a private cell. They cover $R$, and they are contained in every set of extended runs that covers $R$.
+\end{lemma}
+
+\begin{proof}
+A private cell lies in only one extended run. Therefore an extended run with a private cell can never be deleted, and it belongs to every set of extended runs that covers $R$.
+
+Let $Q$ be an extended run without private cells, let it arise from a run in row $y$ with the set $I$ of columns, and let $x\in I$. By Lemma~\ref{lem:sees}(d) the cell $(x,y)$ sees a row $y'$ such that $(x,y')$ is private. Let $Q'$ be the extended run of the run through $(x,y')$. It contains $(x,y')$, so $Q'\ne Q$. It also contains $(x,y)$, and the set $I'=I(x,y')$ of its columns is contained in $I$. Since $Q'\ne Q$, we have $I'\ne I$, so $Q'$ is narrower than $Q$. In every row of $Q$ all columns of $I$, and
+hence all columns of $I'$, belong to $R$. So $Q'$ extends over all rows of $Q$, and it contains all cells of $Q$ in column $x$. This holds for all $x\in I$. Hence $Q$ is contained in the union of those extended runs that are narrower than $Q$ and contain a private cell. These are never deleted, and so $Q$ can be deleted at any time by both rules.
+
+Therefore the process ends exactly when no extended run without private cells is left. Since every cell lies in some extended run, the argument also shows that the extended runs with private cells cover $R$.
+\end{proof}
+
+Rule (ii) is the one that Franzblau suggested. The result is also the same if several rectangles that can be deleted are deleted at once: by the proof, every extended run without private cells is contained in the union of narrower ones that are never deleted. So $\pst(R)$ is the number of rectangles that her heuristic yields with this improvement, it is the smallest number of extended runs that cover $R$, and $\theta\le\pst\le\pb$. For the region in Theorem~\ref{thm:small} we have $\pst=62$ and $\pstt=60$. For the regions $P_0,\dots,P_3$ of Section~\ref{sec:construction} the improved heuristic is even optimal: the program \texttt{check\_growth.py} finds that $\pst(P_m)=\pstt(P_m)=k_m$ for $m\le3$, and it finds $k_m$ cells of $P_m$ no two of which lie in a common rectangle, so
+$\theta(P_m)=k_m$. In general, however, we have the following.
+
+\begin{theorem}\label{thm:deletion}
+For every number $C$ there is a connected region $R$ without corner contacts such that
+\[
+\min\bigl(\pst(R),\pstt(R)\bigr)>C\,\theta(R).
+\]
+\end{theorem}
+
+So \PE{} has no constant factor, even if covered rectangles are deleted by rule (i) or (ii) in any order, and even if we do this for both directions and take the better cover. The theorem says nothing about covers that contain extended runs of both directions; see question~(1) in Section~\ref{sec:open}.
+
+\subsection{Early and late rectangles}
+For the proof of Theorem~\ref{thm:deletion} we use plans again. Plans, sides, events, states, active rectangles and the notation $(a,b)$ for intervals and runs are those of Section~\ref{sec:construction}. Section~\ref{sec:proof} is not needed. The construction resembles the one in Section~\ref{sec:construction}, and it differs from it in four points.
+\begin{itemize}
+\item In Section~\ref{sec:construction} some rectangles are open, and in the inserted copies their ends are postponed. We now call such rectangles late. There are also early rectangles, whose starts are put first.
+\item There, a node is a rectangle. Here, a node is a run that contains a private cell.
+\item There, we insert one copy $C_t$ for every node. Here, we insert two copies: $C_t$, and a copy $D_t$ that is constructed in the same way, but turned by $180$ degrees.
+\item There, the nodes of $P'$ are the copies of the nodes of $P$. Here, we choose the nodes anew after every step.
+\end{itemize}
+The second copy is needed for the following reason. In Section~\ref{sec:construction}, the run of a base copy to which the stub of $C_t$ is attached also occurs without the stub, before $C_t$ runs. We shall arrange that a stub of $D_t$ is attached to the left end of this run until a stub of $C_t$ is attached to its right end. Then the run never occurs alone, and instead of it we get two runs, neither of which contains the other. Both will contain private cells.
+
+Let $P$ be a plan with $k$ rectangles. Column number $x$ of its region lies between the sides number $x$ and $x+1$, so the interval $(a,b)$ consists of the columns $a,\dots,b-1$. We say that a column $x$ is \emph{covered} in state $\sigma$ if an active rectangle contains it, that is, if $(x,\sigma)$ is a cell of the region. Then the run in state $\sigma$ that contains $x$ is called the run of $x$ in state $\sigma$. Rows and states have the same numbers, so we also say that a cell sees a state. A pair $(x,\sigma)$ of a column and
+a state always denotes a cell, and all other pairs denote intervals.
+
+\begin{definition}\label{def:twosided}
+A \emph{two-sided plan} is a plan $P$ in which $A\ge1$ rectangles $y_1,\dots,y_A$ are marked as \emph{early} and $A$ other rectangles $x_1,\dots,x_A$ are marked as \emph{late}. Let $p_j^-$ be the left and $q_j^-$ the right side of $y_j$, let $p_j^+$ be the left and $q_j^+$ the right side of $x_j$, and let $Z_j^-$ and $Z_j^+$ be the parts of $X$ from $p_j^-$ to $q_j^-$ and from $p_j^+$ to $q_j^+$, all these sides included. We require:
+\begin{enumerate}
+\item[(E1)] The $2A$ parts $Z_1^-,\dots,Z_A^-,Z_1^+,\dots,Z_A^+$ of $X$ are pairwise disjoint. The early rectangles are numbered from left to right, and so are the late ones.
+\item[(E2)] The first $A$ events of $T$ are the starts of the early rectangles, and the last $A$ events are the ends of the late rectangles.
+\end{enumerate}
+\end{definition}
+
+The states $A-1,A,\dots,2k-A-1$ are called \emph{middle states}. In state $A-1$ exactly the early rectangles are active, and in state $2k-A-1$ exactly the late ones. By (E1), the runs in these two states are
+\begin{equation}\label{eq:endstates}
+(p_j^-,q_j^-)\ \text{ in state }A-1,\qquad(p_j^+,q_j^+)\ \text{ in state }2k-A-1\qquad(1\le j\le A).
+\end{equation}
+In the states before $A-1$ only early rectangles are active. So if a cell in a middle state sees a state $\sigma<A-1$, then the run of its column in state $\sigma$ is one of the pairs $(p_j^-,q_j^-)$, and it is the same in state $A-1$. Hence the cell also sees the state $A-1$. The same holds for the states after $2k-A-1$. By Lemma~\ref{lem:sees}(b) we get:
+\begin{equation}\label{eq:middle}
+\parbox{0.86\textwidth}{\emph{In order to decide whether a cell in a middle state is private, it is enough to consider the middle states that it sees.}}
+\end{equation}
+In the same way, the row in Lemma~\ref{lem:sees}(d) can be chosen to be a middle state if $(x,y)$ is a cell in a middle state.
+
+\begin{definition}\label{def:list}
+A \emph{list} for a two-sided plan $P$ is a set $E$ of pairs $(a,b)$ with the following properties.
+\begin{enumerate}
+\item[(L1)] For every $(a,b)\in E$ there is a private cell in a middle state whose run is $(a,b)$.
+\item[(L2)] If $(p_j^+,b)\in E$, then $b=q_j^+$. If $(a,q_j^-)\in E$, then $a=p_j^-$.
+\end{enumerate}
+\emph{Nodes} for $P$ and $E$ are pairs $(c_1,\rho_1),\dots,(c_N,\rho_N)\in E$, $N\ge1$, such that the left sides $c_1,\dots,c_N$ are pairwise different and the right sides $\rho_1,\dots,\rho_N$ are pairwise different. For every $t$ we choose a private cell $(u_t,\tau_t)$ in a middle state $\tau_t$ whose run is $(c_t,\rho_t)$, and we number the nodes such that $\tau_1\le\dots\le\tau_N$.
+\end{definition}
+
+A run of a private cell that violates (L2) is simply not put on the list; see Remark~\ref{rem:list} for the reason.
+
+\subsection{The step}
+Let $P$ be a two-sided plan with a list $E$ and nodes. We construct a two-sided plan $P'$. It consists of $A+2N$ copies of $P$: the \emph{base copies} $B_1,\dots,B_A$, and two \emph{inserted copies} $C_t$ and $D_t$ for every node $t$. For objects of the copies we use the same notation as in Section~\ref{sec:construction}. See Figure~\ref{fig:twosided}.
+
+\step{Order from left to right.} By (E1) we can write
+\[
+X=V_0\,Z_1^+\,V_1\,Z_2^+\cdots Z_A^+\,V_A=W_0\,Z_1^-\,W_1\,Z_2^-\cdots Z_A^-\,W_A .
+\]
+The order $X'$ of $P'$ is
+\begin{equation}\label{eq:sequence}
+\cY_0\,\cB_1\,\cY_1\,\cB_2\,\cY_2\cdots\cB_A\,\cY_A .
+\end{equation}
+Here the \emph{zone} $\cY_j$ consists of the parts $C_tV_j$ and $D_tW_j$ for all nodes $t$, one after the other (in any order). The \emph{block} $\cB_j$ is the sequence $B_jX$ in which for every node $t$
+\begin{align*}
+B_j\rho_t\ &\text{ is replaced by }\ C_tp_j^+,\quad B_j\rho_t,\quad C_t(\text{the rest of }Z_j^+\text{ after }p_j^+),\\
+B_jc_t\ &\text{ is replaced by }\ D_t(\text{the rest of }Z_j^-\text{ before }q_j^-),\quad B_jc_t,\quad D_tq_j^- .
+\end{align*}
+The sides $c_1,\dots,c_N,\rho_1,\dots,\rho_N$ are pairwise different, so no side is replaced twice.
+
+\step{Order from top to bottom.} In $T'$, the starts of the $2AN$ rectangles $C_ty_j$ and $D_ty_j$ come first, in any order. Then the base copies run in lockstep, as in Section~\ref{sec:construction}. But as soon as all base copies are in state $\tau_t$, the copy $C_t$ runs through the events number $A,\dots,2k-A-1$ of $T$, and after it the copy $D_t$ runs through the same events. (If several nodes have the same $\tau_t$, their copies run in the order of the numbers $t$.) At the end follow the ends of the $2AN$ rectangles $C_tx_j$ and $D_tx_j$, in any order.
+
+\step{Marks.} The early rectangles of $P'$ are the rectangles $C_ty_j$ and $D_ty_j$, and the late ones are the rectangles $C_tx_j$ and $D_tx_j$.
+
+\smallskip
+In $X'$ the sides of every copy have the same order as in $X$. The events of every copy have the same order as in $T$, except that in the inserted copies some starts of early rectangles or some ends of late rectangles may be interchanged. So $P'$ is a plan, and it has $k'=(A+2N)k$ rectangles, of which $A'=2AN$ are early and $A'$ are late. It is a two-sided plan: (E2) is clear. For (E1), note that $Z_i^-$ is disjoint from all parts $Z_j^+$, so it is contained in one of the parts $V_0,\dots,V_A$, and the sides of $C_tZ_i^-$ are consecutive in
+$X'$. In the same way, the sides of $D_tZ_i^+$ are consecutive. In the block $\cB_j$, the part of $X'$ from $C_tp_j^+$ to $C_tq_j^+$ contains besides sides of $C_tZ_j^+$ only $B_j\rho_t$, and the part from $D_tp_j^-$ to $D_tq_j^-$ contains besides sides of $D_tZ_j^-$ only $B_jc_t$. So these parts are pairwise disjoint.
+
+\step{Symmetry.} If we turn the region of a two-sided plan by $180$ degrees, both orders are reversed, left and right sides are exchanged, and so are starts and ends, early and late rectangles, and the two conditions in (L2). The left side $c_t$ of a node becomes the right side of the turned node, and $\rho_t$ becomes its left side. The step, applied to the turned plan with the turned nodes, gives the turned plan $P'$, but with the names $C_t$ and $D_t$ exchanged. Here the base copies, the nodes, and the early and the late rectangles of the turned plan are numbered in the reverse order, and where the step leaves an order free, we take the reverse one. Therefore every statement below about right ends, late rectangles and the copies $C_t$ has a \emph{mirror
+statement} about left ends, early rectangles and the copies $D_t$, and we prove only one of the two.
+
+\begin{figure}[t]
+\centering
+\input{figs/fig_twosided}
+\caption{The step for two-sided plans, for $A=2$ and one node $t$. The dark rectangles stand for the run $(c_t,\rho_t)$ of the base copies. The copies $C_t$ and $D_t$ run one after the other while the base copies stand still (gray bands). The left stubs $D_ty_j$ are active until some event of $D_t$, and the right stubs $C_tx_j$ from some event of $C_t$ on. So before $C_t$ runs, the dark run is attached to a left stub only, and after $D_t$ has run, to a right stub only. Dashed lines: the limits of the blocks. Dotted lines: the sides $B_jc_t$ and $B_j\rho_t$ where a stub covers them. All other rectangles are omitted; among them are $C_ty_i$ and $D_tx_i$, which lie in the zones.}\label{fig:twosided}
+\end{figure}
+
+\begin{proposition}\label{prop:list}
+Let $P$ be a two-sided plan with a list $E$ and $N$ nodes. Then $P'$ has a list $E'$ that consists of the following pairs.
+\begin{enumerate}
+\item[(1)] For every $(a,b)\in E$ that is not a node and for $1\le j\le A$, one pair $(a^\circ,b^\circ)$. Here $a^\circ=B_ja$, or possibly $a^\circ=D_tp_j^-$ if $a=c_t$ for a node $t$; and $b^\circ=B_jb$, or possibly $b^\circ=C_{t'}q_j^+$ if $b=\rho_{t'}$ for a node $t'$. (If both $a=c_t$ and $b=\rho_{t'}$, then $t\ne t'$, because $(a,b)$ is not a node.)
+\item[(2)] For every node $t$ and $1\le j\le A$, the two pairs $(D_tp_j^-,B_j\rho_t)$ and $(B_jc_t,C_tq_j^+)$.
+\item[(3)] For every $(a,b)\in E$ and every node $t$, the two pairs $(C_ta,C_tb)$ and $(D_ta,D_tb)$.
+\end{enumerate}
+All these pairs are different, so
+\[
+|E'|=(A+2N)\,|E|+AN .
+\]
+Moreover, the pair in \textup{(1)} can be chosen to be $(B_ja,B_jb)$ if there is a private cell $(x,\tau)$ of $P$ in a middle state with the run $(a,b)$ such that $\tau>\tau_t$ if $a=c_t$ for a node $t$, and $\tau<\tau_{t'}$ if $b=\rho_{t'}$ for a node $t'$.
+\end{proposition}
+
+We prove the proposition in the next two subsections.
+
+\subsection{The pairs are different, and (L2)}
+Let us call the pairs in (1) and (2) \emph{base pairs}. A left side of $P'$ belongs to exactly one copy, and so does a right side. The ends of the pairs are the following.
+\[
+\begin{array}{l|l|l}
+ & \text{left end} & \text{right end}\\\hline
+\text{pairs in (1)} & B_ja,\text{ or }D_tp_j^-\text{ with }c_t=a & B_jb,\text{ or }C_{t'}q_j^+\text{ with }\rho_{t'}=b\\
+\text{first pairs in (2)} & D_tp_j^- & B_j\rho_t\\
+\text{second pairs in (2)} & B_jc_t & C_tq_j^+\\
+\text{pairs in (3) for }C_t & C_ta & C_tb\\
+\text{pairs in (3) for }D_t & D_ta & D_tb
+\end{array}
+\]
+We compare any two of these pairs. The indices $t$ and $t'$ of nodes and the indices $i$ and $j$ below may be equal or different.
+\begin{itemize}
+\item \emph{A pair in \textup{(3)} for $C_t$, and another one for $C_{t'}$.} The two ends $C_ta$ and $C_tb$ determine $t$, $a$ and $b$. So pairs that arise from different $t$ or from different $(a,b)\in E$ are different. The same holds for two pairs for $D_t$ and $D_{t'}$.
+\item \emph{A pair in \textup{(3)} for $C_t$, and one for $D_{t'}$.} The left end of the first one belongs to a copy $C_t$, and the left end of the second one to a copy $D_{t'}$.
+\item \emph{A pair in \textup{(3)} for $C_t$, and a base pair.} The left end of the first one belongs to a copy $C_t$. The left end of a base pair belongs to a base copy or to a copy $D_{t'}$.
+\item \emph{A pair in \textup{(3)} for $D_t$, and a base pair.} The right end of the first one belongs to a copy $D_t$. The right end of a base pair belongs to a base copy or to a copy $C_{t'}$.
+\item \emph{Two base pairs.} From each end of a base pair we can read off the index $j$ of the base copy, and from the two ends together the element $(a,b)$ of $E$ from which the pair arises: the left end is $B_ja$, or it is $D_tp_j^-$, and then $a=c_t$; the right end is $B_jb$, or it is $C_{t'}q_j^+$, and then $b=\rho_{t'}$. (This is also true for a pair $(D_tp_j^-,C_{t'}q_j^+)$ in (1). It arises from $(c_t,\rho_{t'})$.) Therefore base pairs that arise from different indices $i\ne j$ or from
+different elements of $E$ are different. For a given $j$ and an element of $E$ that is not a node, there is only one base pair. For a given $j$ and a node $t$ there are two, and the left end of the first one belongs to $D_t$, that of the second one to $B_j$.
+\end{itemize}
+So all pairs are different, and their number is $A(|E|-N)+2AN+2N|E|=(A+2N)|E|+AN$.
+
+\emph{Property \textup{(L2)}.} The left sides of the late rectangles of $P'$ are $C_tp_j^+$ and $D_tp_j^+$. By the table, a left end $C_tp_j^+$ occurs only in a pair $(C_ta,C_tb)$ in (3), with $a=p_j^+$. Then $b=q_j^+$ by (L2) for $E$, and so the right end is $C_tq_j^+$, as required. A left end $D_tp_j^+$ occurs only in a pair $(D_ta,D_tb)$ in (3), since $p_j^+$ is different from all sides $p_i^-$. Again $a=p_j^+$, $b=q_j^+$, and the right end is $D_tq_j^+$. The second condition in (L2), for the right sides
+$C_tq_j^-$ and $D_tq_j^-$ of the early rectangles, is the mirror statement.
+
+\begin{remark}\label{rem:list}
+The condition (L2) cannot simply be omitted. Suppose that $i<j$ and that $(p_i^+,q_j^+)$ and $(p_i^-,q_j^-)$ are both runs of private cells of $P$. In the state of $C_t$ in which the first run occurs, the base run $(B_ic_t,B_i\rho_t)$ and the left stub $D_ty_i$ are attached to its left end, and we get the run $(D_tp_i^-,C_tq_j^+)$ of $P'$. In the state of $D_t$ in which the second run occurs, the base run $(B_jc_t,B_j\rho_t)$ and the right stub $C_tx_j$ are attached to its right end, and we get a run with the same two ends
+$D_tp_i^-$ and $C_tq_j^+$. So $C_t$ and $D_t$ do not give two different pairs here, and one pair would be counted twice. (The two extended runs are different, since in the state directly before $D_t$ runs, every run lies in one block or in one zone. But a list consists of pairs, not of extended runs.)
+\end{remark}
+
+\subsection{The runs have private cells}
+It remains to prove (L1) for $E'$.
+
+\step{States of the copies.} In the rest of this section, $s$ and $s'$ denote middle states of $P'$. For a copy $K$ let $\kappa_K(s)$ be the number of the state of $P$ in which $K$ is when $P'$ is in state $s$. For a base copy this is a number from $-1$ to $2k-1$, where $-1$ means that nothing has happened yet; in the states $-1$ and $2k-1$ no rectangle is active, and no column is covered. For an inserted copy, $\kappa_K(s)$ is $A-1$ before it runs, and $2k-A-1$ afterwards.
+
+The \emph{period} of an inserted copy $K$ consists of the state directly before the first event that $K$ runs through, the state directly after the last one, and all states between them. So in its period $K$ passes through all middle states of $P$, each one exactly once, and all base copies are in state $\tau_t$ if $K=C_t$ or $K=D_t$. The last state of the period of $C_t$ is the first one of the period of $D_t$. The \emph{interior} of a period consists of all its states except the first and the last one.
+
+We call a state $s$ \emph{clean for} an inserted copy if it belongs to its period, and \emph{clean for} a base copy if it does not lie in the interior of any period. Then we have:
+\begin{equation}\label{eq:between}
+\parbox{0.86\textwidth}{\emph{Let $s$ be clean for $K$. Then for every number $\sigma$ from $\kappa_K(s)$ to $\kappa_K(s')$ there is a state $s''$ from $s$ to $s'$ that is clean for $K$ and satisfies $\kappa_K(s'')=\sigma$.}}
+\end{equation}
+For $\sigma=\kappa_K(s)$ we take $s''=s$. Now let $\sigma\ne\kappa_K(s)$. If $K$ is an inserted copy, we take the state of its period with $\kappa_K(s'')=\sigma$; it lies between $s$ and $s'$, because $s$ belongs to the period and $\kappa_K$ never decreases. If $K$ is a base copy, we take the first state with $\kappa_K(s'')=\sigma$ if $s'$ comes after $s$, and the last one if $s'$ comes before $s$. This state lies directly after or directly before an event of $K$, so it does not lie in the interior of a period.
+
+\step{Active rectangles.} In a state outside the interior of its period, an inserted copy has only early or only late active rectangles: before its period and in the first state of it exactly the early ones, in the last state of it and afterwards exactly the late ones. The rectangles $C_ty_i$ and $D_tx_i$ lie in the zones, and more precisely in one of the parts $C_tV_j$ and in one of the parts $D_tW_j$, respectively. The rectangles $C_tx_j$ and $D_ty_j$ lie in the block $\cB_j$. We call $C_tx_j$ the \emph{right stub} and $D_ty_j$ the \emph{left
+stub} of $t$ in $\cB_j$. Among the sides of $B_j$, the interval of the right stub contains exactly $B_j\rho_t$, and that of the left stub exactly $B_jc_t$. The intervals of different stubs do not overlap. The left stubs of $t$ are active from the first middle state on until some event in the period of $D_t$, and the right stubs of $t$ from some event in the period of $C_t$ on until the last middle state. In particular:
+\begin{equation}\label{eq:stubs}
+\parbox{0.86\textwidth}{\emph{In every middle state in which the left stub of $t$ in $\cB_j$ is not active, the right stub of $t$ in $\cB_j$ is active, and vice versa.}}
+\end{equation}
+
+\step{Columns of the copies.} For every copy $K$ and every column $x$ of $P$, between the consecutive sides $z$ and $z'$ of $X$, we choose a column $\phi_K(x)$ of $P'$ that lies between $Kz$ and $Kz'$.
+\begin{itemize}
+\item $K=B_j$: The sides in $X'$ between $B_jz$ and $B_jz'$ are those that were inserted directly after $B_jz$, followed by those that were inserted directly before $B_jz'$. We choose the column between these two groups. (Each of them may be empty.)
+\item $K=C_t$: If $z$ and $z'$ both lie in $Z_j^+$, we choose the column directly to the left of $C_tz'$. It lies to the right of $B_j\rho_t$. If $z$ and $z'$ both lie in $V_j$, then $C_tz$ and $C_tz'$ are neighbors in $X'$, and there is only one column between them. In all other cases $C_tz$ and $C_tz'$ lie in different members of the sequence \eqref{eq:sequence}, and we choose a column between them that also lies between two consecutive members. (A zone may be empty.)
+\item $K=D_t$: This is the mirror image of the case $K=C_t$.
+\end{itemize}
+Then $\phi_K$ is increasing, and a rectangle $Ku$ contains the column $\phi_K(x)$ if and only if $u$ contains $x$.
+
+\begin{lemma}\label{lem:columns}
+Let $K$ be a copy, $s$ a middle state of $P'$, $\sigma=\kappa_K(s)$, and let $x$ be a column of $P$.
+\begin{enumerate}
+\item[(a)] If $(a,b)$ is the run of $x$ in state $\sigma$ of $P$, then the run of $\phi_K(x)$ in state $s$ contains the interval $(Ka,Kb)$.
+\item[(b)] Let $s$ be clean for $K$. Then $\phi_K(x)$ is covered in state $s$ if and only if $x$ is covered in state $\sigma$ of $P$. If this is the case, the run of $\phi_K(x)$ in state $s$ contains exactly those columns $\phi_K(x')$ for which $x'$ lies in the run of $x$ in state $\sigma$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) The active rectangles of $K$ in state $s$ are the copies of the active rectangles of $P$ in state $\sigma$, and they overlap in the same way. So those that belong to the run $(a,b)$ have the union $(Ka,Kb)$, and this interval contains $\phi_K(x)$.
+
+(b) First we show that no active rectangle of another copy contains $\phi_K(x)$.
+
+Let $K=B_j$. Since $s$ does not lie in the interior of a period, the active rectangles of the inserted copies are stubs and rectangles in the zones, and the rectangles of the other base copies lie in other blocks. A stub in $\cB_j$ does not contain $\phi_K(x)$, since all sides in its interval have replaced a single side of $B_j$.
+
+Let $K=C_t$. Then the active rectangles of all other inserted copies are stubs and rectangles that lie inside a part of their own copy in a zone. The rectangles of the base copies lie in the blocks. So an active rectangle of another copy can contain $\phi_K(x)$ only if this column lies inside a block $\cB_j$, that is, if it lies between two sides of $C_tZ_j^+$. Then it lies between $B_j\rho_t$ and the next side of $B_j$, if there is one, and in the interval of no stub of another copy. The base copy $B_j$ is in state $\tau_t$.
+Since $(c_t,\rho_t)$ is a run in this state, no active rectangle of $P$ contains the column directly to the right of $\rho_t$, and so no active rectangle of $B_j$ contains $\phi_K(x)$. The case $K=D_t$ is the mirror statement.
+
+Therefore $\phi_K(x)$ is covered in state $s$ if and only if a rectangle of $K$ covers it, that is, if and only if $x$ is covered in state $\sigma$. Now let $(a,b)$ be the run of $x$ in state $\sigma$. If $a\le x'<b$, then $\phi_K(x')$ lies in the run of $\phi_K(x)$ by (a). The columns $a-1$ and $b$ of $P$ are not covered in state $\sigma$, or they do not exist. So $\phi_K(a-1)$ and $\phi_K(b)$ are not covered in state $s$, and since $\phi_K$ is increasing, the run of $\phi_K(x)$ contains no column $\phi_K(x')$ with $x'<a$ or $x'\ge b$.
+\end{proof}
+
+\begin{lemma}\label{lem:seen}
+Let $(x,\tau)$ be a private cell of $P$ with the run $(a,b)$, let $s$ be clean for $K$ with $\kappa_K(s)=\tau$, and suppose that the cell $(\phi_K(x),s)$ of $P'$ sees the middle state $s'$. Then $(a,b)$ is also the run of $x$ in state $\kappa_K(s')$ of $P$. The run of $\phi_K(x)$ in state $s'$ contains the interval $(Ka,Kb)$, and it contains no column $\phi_K(x')$ with $x'<a$ or $x'\ge b$.
+\end{lemma}
+
+\begin{proof}
+Let $G$ be the run of $\phi_K(x)$ in state $s'$, and let $I$ be the set of all columns $x'$ of $P$ with $\phi_K(x')\in G$. Let $\sigma$ be a number from $\tau$ to $\sigma'=\kappa_K(s')$, and let $s''$ be the state from \eqref{eq:between}. Since $(\phi_K(x),s)$ sees $s'$, the column $\phi_K(x)$ is covered in state $s''$, and its run in this state contains $G$. By Lemma~\ref{lem:columns}(b), $x$ is covered in state $\sigma$, and $I$ is contained in the run of $x$ in state $\sigma$. On the other hand, $I$ contains the run of $x$ in state $\sigma'$, by
+Lemma~\ref{lem:columns}(a). So $(x,\tau)$ sees the state $\sigma'$. Since $(x,\tau)$ is private, the run of $x$ in state $\sigma'$ is $(a,b)$. Hence $G$ contains $(Ka,Kb)$ by Lemma~\ref{lem:columns}(a). For $\sigma=\tau$ we get that $I$ is contained in $(a,b)$.
+\end{proof}
+
+\step{The pairs in \textup{(3)}.} By symmetry it is enough to consider the copies $C_t$. Let $(a,b)\in E$, and let $(x,\tau)$ be a private cell of $P$ in a middle state with the run $(a,b)$.
+
+\emph{Case 1: $a$ is none of the sides $p_1^+,\dots,p_A^+$.} Let $s$ be the state in the period of $C_t$ with $\kappa_{C_t}(s)=\tau$. We claim that the run of $\phi_{C_t}(x)$ in state $s$ is $(C_ta,C_tb)$. By Lemma~\ref{lem:columns}(a) it contains this interval. So we have to show that the columns directly to the left of $C_ta$ and directly to the right of $C_tb$ are not covered in state $s$, if they exist.
+\begin{itemize}
+\item No active rectangle of $C_t$ contains them, because the columns $a-1$ and $b$ of $P$ are not covered in state $\tau$, or do not exist.
+\item If $a$ lies in one of the parts $V_j$, then the column directly to the left of $C_ta$ lies neither inside a block nor inside a part of another copy in a zone. So no active rectangle of another copy contains it. For the same reason, no active rectangle of another copy contains the column directly to the right of $C_tb$ if $b$ lies in one of the parts $V_j$.
+\item If $a$ lies in $Z_j^+$, then the column directly to the left of $C_ta$ lies to the right of $B_j\rho_t$, because $a\ne p_j^+$. If $b$ lies in $Z_j^+$, then the column directly to the right of $C_tb$ lies to the right of $B_j\rho_t$, because $b$ is a right side and so $b\ne p_j^+$. In both cases the column does not lie to the right of the next side of $B_j$, if there is one, and it does not lie in the interval of a stub of another copy. So, as in the proof of Lemma~\ref{lem:columns}(b), no active rectangle of another copy contains it.
+\end{itemize}
+This proves the claim. Now suppose that $(\phi_{C_t}(x),s)$ sees the middle state $s'$. The run of $\phi_{C_t}(x)$ in state $s'$ is contained in its run $(C_ta,C_tb)$ in state $s$, and by Lemma~\ref{lem:seen} it contains $(C_ta,C_tb)$. So the two runs are equal. By \eqref{eq:middle}, the cell $(\phi_{C_t}(x),s)$ is private, and its run is $(C_ta,C_tb)$.
+
+\emph{Case 2: $a=p_j^+$ for some $j$.} Then $b=q_j^+$ by (L2). Since $p_j^+$ is the left end of a run in state $\tau$, the rectangle $x_j$ is active in state $\tau$, and it remains active until state $2k-A-1$. So in all these states the run of $x$ contains $(p_j^+,q_j^+)$, and in state $2k-A-1$ it is equal to it, by \eqref{eq:endstates}. Hence $(x,\tau)$ sees the state $2k-A-1$, and by Lemma~\ref{lem:sees}(c) the cell $(x,2k-A-1)$ is private, with the run $(p_j^+,q_j^+)$.
+Let $s_0$ be the last state of the period of $C_t$, and $s_1$ the last middle state of $P'$. In state $s_1$ exactly the late rectangles of $P'$ are active, so the run of $\phi_{C_t}(x)$ in this state is $(C_tp_j^+,C_tq_j^+)$. We claim that $(\phi_{C_t}(x),s_1)$ is private. Suppose that it sees the middle state $s'$, and let $G$ be the run of $\phi_{C_t}(x)$ in state $s'$. Then $G$ is contained in $(C_tp_j^+,C_tq_j^+)$. If $s'$ is not earlier than $s_0$, then $C_tx_j$ is active in state $s'$, and $G$ contains
+$(C_tp_j^+,C_tq_j^+)$. If $s'$ is earlier than $s_0$, then $(\phi_{C_t}(x),s_0)$ also sees $s'$. We have $\kappa_{C_t}(s_0)=2k-A-1$, so we can apply Lemma~\ref{lem:seen} to the private cell $(x,2k-A-1)$ and the state $s_0$, and we get again that $G$ contains $(C_tp_j^+,C_tq_j^+)$. So $G=(C_tp_j^+,C_tq_j^+)$ in all cases, and the claim follows with \eqref{eq:middle}.
+
+\step{Ends of runs in the base copies.} For the pairs in (1) and (2) we need the following fact.
+
+\begin{lemma}\label{lem:ends}
+Let $(x,\tau)$ be a private cell of $P$ in a middle state with the run $(a,b)\in E$, let $s$ be clean for $B_j$ with $\kappa_{B_j}(s)=\tau$, and suppose that $(\phi_{B_j}(x),s)$ sees the middle state $s'$. If $(a,b)$ is a node, let $s'$ be clean for $B_j$, too. Let $G$ be the run of $\phi_{B_j}(x)$ in state $s'$.
+\begin{enumerate}
+\item[(a)] If $b=\rho_t$ for a node $t$ and the right stub $C_tx_j$ is active in state $s'$, then the right end of $G$ is $C_tq_j^+$. Otherwise it is $B_jb$.
+\item[(b)] If $a=c_t$ for a node $t$ and the left stub $D_ty_j$ is active in state $s'$, then the left end of $G$ is $D_tp_j^-$. Otherwise it is $B_ja$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By symmetry it is enough to prove (a). In state $s$, which is clean for $B_j$, every active rectangle lies in a block or in a zone. So the run of $\phi_{B_j}(x)$ in state $s$ lies in the block $\cB_j$, and so does $G$, which is contained in it. By Lemma~\ref{lem:seen}, $G$ contains $(B_ja,B_jb)$ but not the column $\phi_{B_j}(b)$, if $b$ is not the last side of $X$. Therefore the right end of $G$ is $B_jb$ or one of the sides that were inserted directly after $B_jb$. Since $b$ is a right side, there are such sides only if $b$ is one of the sides
+$\rho_1,\dots,\rho_N$. Otherwise the right end is $B_jb$.
+
+Now let $b=\rho_t$. The inserted sides are those of $C_tZ_j^+$ except $C_tp_j^+$. We show that $s'$ does not lie in the interior of the period of $C_t$. If $(a,b)$ is a node, then this holds by assumption. Suppose that $(a,b)$ is not a node and that $s'$ lies in the interior of this period. Then $B_j$ is in state $\tau_t$, and by Lemma~\ref{lem:seen}, $(a,b)$ is a run of $P$ in state $\tau_t$. But the only run in this state with the right end $\rho_t$ is $(c_t,\rho_t)$, so $(a,b)$ is a node, a contradiction. Hence $C_t$ has only early or only late active rectangles in state $s'$.
+By (E1), at most one of them has a side in $C_tZ_j^+$, namely the right stub $C_tx_j$. If it is not active, then the right end of $G$ is $B_jb$. If it is active, then it overlaps $(B_ja,B_jb)$, because its interval contains the side $B_j\rho_t=B_jb$. Hence $G$ contains it, and the right end of $G$ is $C_tq_j^+$.
+\end{proof}
+
+\step{The pairs in \textup{(1)}.} Let $(a,b)\in E$ be a pair that is not a node, and let $(x,\tau)$ be a private cell of $P$ in a middle state with the run $(a,b)$. The state $s$ of $P'$ directly after event number $\tau$ has happened in $B_j$ is clean for $B_j$, and $\kappa_{B_j}(s)=\tau$. By Lemma~\ref{lem:sees}(d) and the remark after \eqref{eq:middle}, the cell $(\phi_{B_j}(x),s)$ sees a middle state $s'$ such that $(\phi_{B_j}(x),s')$ is private. By Lemma~\ref{lem:ends}, the run of this cell is one of the pairs $(a^\circ,b^\circ)$ in (1).
+
+Now suppose that $\tau>\tau_t$ if $a=c_t$ for a node $t$, and that $\tau<\tau_{t'}$ if $b=\rho_{t'}$ for a node $t'$. If $a=c_t$, then the state $s$ comes after the period of $D_t$, and the left stub $D_ty_j$ is no longer active. If $b=\rho_{t'}$, then $s$ comes before the period of $C_{t'}$, and the right stub $C_{t'}x_j$ is not yet active. By Lemma~\ref{lem:ends}, applied to $s'=s$, the run of $\phi_{B_j}(x)$ in state $s$ is $(B_ja,B_jb)$. If $(\phi_{B_j}(x),s)$ sees any middle state $s'$, then the run of $\phi_{B_j}(x)$ in state $s'$ is contained in $(B_ja,B_jb)$, and by
+Lemma~\ref{lem:seen} it contains $(B_ja,B_jb)$. So the cell $(\phi_{B_j}(x),s)$ is private, and its run is $(B_ja,B_jb)$.
+
+\step{The pairs in \textup{(2)}.} By symmetry it is enough to consider the pair $(D_tp_j^-,B_j\rho_t)$. Let $s$ be the first state of the period of $C_t$. It is clean for $B_j$, and $\kappa_{B_j}(s)=\tau_t$. In this state the left stub $D_ty_j$ is active, and the right stub $C_tx_j$ is not. We apply Lemma~\ref{lem:ends} to the private cell $(u_t,\tau_t)$, whose run is the node $(c_t,\rho_t)$, and to $s'=s$. So the run of $\phi_{B_j}(u_t)$ in state $s$ is $(D_tp_j^-,B_j\rho_t)$. We claim that the cell $(\phi_{B_j}(u_t),s)$ is private. Suppose that it sees the
+middle state $s'$, and let $G$ be the run of $\phi_{B_j}(u_t)$ in state $s'$. Then $G$ is contained in $(D_tp_j^-,B_j\rho_t)$, and by Lemma~\ref{lem:seen} it contains $(B_jc_t,B_j\rho_t)$. If the right stub $C_tx_j$ were active in state $s'$, then it would overlap $(B_jc_t,B_j\rho_t)$, and $G$ would contain columns to the right of $B_j\rho_t$, a contradiction. So the right stub is not active in state $s'$, and by \eqref{eq:stubs} the left stub $D_ty_j$ is. It overlaps $(B_jc_t,B_j\rho_t)$, because its interval contains the side
+$B_jc_t$. Hence $G$ contains $(D_tp_j^-,B_j\rho_t)$, and the two are equal. By \eqref{eq:middle} the cell is private.
+
+This completes the proof of Proposition~\ref{prop:list}.\qed
+
+\subsection{Hubs and leaves}\label{sec:hubs}
+We want to repeat the step, and in every step we need many nodes. We obtain them from the following structure. A \emph{hub system} for a two-sided plan $P$ with a list $E$ is a set of sides of $P$, called \emph{hubs}, together with a nonempty set of sides for every hub, called the \emph{leaves} of this hub, such that:
+\begin{enumerate}
+\item[(S1)] No hub is a leaf, and no side is a leaf of two hubs.
+\item[(S2)] If a hub $\eta$ is a left side and $\lambda$ is one of its leaves, then $(\eta,\lambda)\in E$. If a hub $\eta$ is a right side and $\lambda$ is one of its leaves, then $(\lambda,\eta)\in E$.
+\item[(S3)] All sides $p_j^-$ and $q_j^+$, $1\le j\le A$, are hubs.
+\end{enumerate}
+
+\step{The first plan.} The plan $\Ph_0$ has an early rectangle $y$, a late rectangle $x$, and a third rectangle $v$, with
+\[
+X=l_y\,l_v\,r_y\,l_x\,r_v\,r_x\qquad\text{and}\qquad T=s_y\,s_v\,s_x\,e_y\,e_v\,e_x ;
+\]
+see Figure~\ref{fig:deletion}. It is a two-sided plan with $A=1$. All its states $0,\dots,4$ are middle states, and each of them has one run, namely
+\[
+(l_y,r_y),\quad(l_y,r_v),\quad(l_y,r_x),\quad(l_v,r_x),\quad(l_x,r_x).
+\]
+The cells $(0,0)$, $(2,1)$, $(2,3)$ and $(4,4)$ are private. Indeed, column $0$ is covered in the states $0,1,2$, and the runs in the states $1$ and $2$ are larger than the run in state $0$; so $(0,0)$ sees only state $0$. Column $2$ is covered in the states $1,2,3$. The runs in the states $2$ and $3$ are not contained in the run in state $1$, so $(2,1)$ sees only state $1$. The other two cells follow by symmetry. Hence
+\[
+E_0=\{(l_y,r_y),\ (l_y,r_v),\ (l_v,r_x),\ (l_x,r_x)\}
+\]
+is a list; (L2) holds because $l_x$ and $r_y$ occur only in $(l_x,r_x)$ and $(l_y,r_y)$. The hubs $l_y$, with the leaves $r_y$ and $r_v$, and $r_x$, with the leaves $l_x$ and $l_v$, form a hub system.
+
+\step{Choice of the nodes.} Let $P$ be a two-sided plan with a list and a hub system. For every hub and each of its leaves, consider the pair in (S2), and choose a private cell in a middle state with this run. We call this state the state of the leaf. Two different leaves of the same hub have different states, because two different runs in the same state have no common end. For every hub that is a left side and has at least two leaves, we take the pair of the hub and its leaf with the smallest state as a node. For every hub that is a right side and has at least two leaves,
+we take the pair of the hub and its leaf with the largest state as a node. In both cases, $(u_t,\tau_t)$ is the cell chosen for this leaf, which we call the \emph{node leaf}. The left sides $c_t$ of these nodes are hubs or leaves of hubs that are right sides. By (S1), no two of them are equal, and the same holds for the right sides $\rho_t$. So these are nodes in the sense of Definition~\ref{def:list}, if there is at least one of them. Their number $N$ is the number of hubs with at least two leaves.
+
+\begin{lemma}\label{lem:hubs}
+With these nodes, the list $E'$ can be chosen such that $P'$ and $E'$ have the following hub system. The hubs are all copies of hubs, the leaves are all copies of leaves, and in general a leaf $K\lambda$ belongs to the hub $K\eta$ if $\lambda$ belongs to $\eta$. The only exceptions are the node leaves in the base copies: if $c_t$ is a hub and $\rho_t$ its node leaf, then $B_j\rho_t$ is a leaf of $D_tp_j^-$; and if $\rho_t$ is a hub and $c_t$ its node leaf, then $B_jc_t$ is a leaf of $C_tq_j^+$.
+\end{lemma}
+
+\begin{proof}
+By (S3), $D_tp_j^-$ and $C_tq_j^+$ are copies of hubs. A hub loses a leaf only in the base copies, and only if it has at least two leaves; then it loses exactly one. So every hub of $P'$ has a leaf. (S1) holds: a copy of a hub is never a copy of a leaf, and every leaf of $P'$ belongs to only one hub, since a leaf of $P$ belongs to only one hub and is the node leaf of at most one node. (S3) holds, because the left sides of the early rectangles $C_ty_j$ and $D_ty_j$ of $P'$ are copies of $p_j^-$, and the right sides of the late rectangles $C_tx_j$ and $D_tx_j$ are copies of $q_j^+$.
+
+For (S2), the leaves in the exceptions give the pairs in (2) of Proposition~\ref{prop:list}, and the leaves in the inserted copies give pairs in (3). It remains to consider a hub $\eta$ of $P$ and a leaf $\lambda$ of $\eta$ that is not a node leaf, in the base copy $B_j$. By symmetry we may assume that $\eta$ is a left side. We have to show that $(B_j\eta,B_j\lambda)$ can be chosen as the pair in (1) for $(\eta,\lambda)\in E$. First, $\lambda$ is none of the sides $\rho_t$, since each of these is a hub or a node leaf. In particular, $(\eta,\lambda)$ is not a node.
+Second, if $\eta=c_t$ for a node $t$, then $c_t$ is a hub and not a leaf, so $\rho_t$ is the leaf of $\eta$ with the smallest state $\tau_t$, and the state $\tau$ of $\lambda$ satisfies $\tau>\tau_t$. So the condition at the end of Proposition~\ref{prop:list} is satisfied.
+\end{proof}
+
+By the lemma, we can repeat the step. We start with $\Ph_0$ and $E_0$, and we let $\Ph_{m+1}=(\Ph_m)'$ and $E_{m+1}=(E_m)'$, with the nodes chosen as above and with the hub system of Lemma~\ref{lem:hubs}. In the rest of this section, $k_m$, $A_m$ and $N_m$ denote the numbers of rectangles, of early rectangles and of nodes for $\Ph_m$. In $\Ph_0$ there are $2$ hubs and $4$ leaves, and $k_0=3$. In every step the numbers of hubs, of leaves and of rectangles are multiplied by $A_m+2N_m$. Therefore
+\begin{equation}\label{eq:hubs}
+\text{$\Ph_m$ has $\tfrac23k_m$ hubs and $\tfrac43k_m$ leaves.}
+\end{equation}
+So there is always a hub with at least two leaves, and $N_m\ge1$.
+
+\begin{figure}[t]
+\centering
+\input{figs/fig_deletion}
+\caption{The regions $\Ph_0$ and $\Ph_1$, formed by $3$ and $15$ rectangles. The small squares are private cells, one for each pair in $E_0$ and in $E_1$; these lists have $4$ and $22$ elements. The rectangle $v$ and, in $\Ph_1$, the rectangles of the base copy are dark.}\label{fig:deletion}
+\end{figure}
+
+\subsection{Growth}\label{sec:deletiongrowth}
+We have $k_{m+1}=(A_m+2N_m)k_m$, $A_{m+1}=2A_mN_m$ and $|E_{m+1}|=(A_m+2N_m)|E_m|+A_mN_m$. Let
+\[
+\beta_m=\frac{A_m}{A_m+2N_m}\qquad\text{and}\qquad\gamma_m=\frac{A_mN_m}{k_{m+1}} .
+\]
+Then $\beta_m$ is the share of the base copies among all copies in the step from $\Ph_m$ to $\Ph_{m+1}$, and
+\begin{equation}\label{eq:gamma}
+\frac{|E_{m+1}|}{k_{m+1}}=\frac{|E_m|}{k_m}+\gamma_m .
+\end{equation}
+
+\begin{lemma}\label{lem:beta}
+The sum $\sum_m\beta_m$ diverges.
+\end{lemma}
+
+\begin{proof}
+Let $\xi_m=A_m/k_m$. Then
+\[
+\xi_{m+1}=\frac{2A_mN_m}{(A_m+2N_m)k_m}=\xi_m(1-\beta_m),
+\]
+and $0<\beta_m<1$. If the sum converged, the numbers $\xi_m$ would have a positive lower bound $\xi$. But $N_m\le\frac23k_m$ by \eqref{eq:hubs}, and so
+\[
+\beta_m=\frac{\xi_m}{\xi_m+2N_m/k_m}\ge\frac{\xi}{\xi+\frac43}
+\]
+for all $m$, a contradiction.
+\end{proof}
+
+\begin{proposition}\label{prop:gamma}
+The sum $\sum_m\gamma_m$ diverges. Hence $|E_m|/k_m\to\infty$.
+\end{proposition}
+
+\begin{proof}
+The idea is that in every base copy each hub with at least two leaves loses one of them. After many steps, most hubs would have only one leaf, although the average is two, unless many leaves are given to other hubs; and the number of these leaves is measured by the numbers $\gamma_m$.
+
+Suppose that the sum converges. Then there is an $M$ with $\sum_{m\ge M}\gamma_m\le\frac16$. Let $L$ be the largest number of leaves of a hub of $\Ph_M$, and let $n\ge M$. Every hub $\eta$ of $\Ph_n$ is a copy of a hub of $\Ph_{n-1}$, which is a copy of a hub of $\Ph_{n-2}$, and so on, down to a hub of $\Ph_M$. We call these hubs, including $\eta$, the ancestors of $\eta$. Let $f(\eta)$ be the number of steps, among the $n-M$ steps from $\Ph_M$ to $\Ph_n$, in which the ancestor in the new plan lies in a base copy, and let $e(\eta)$ be the number of leaves that
+the ancestors of $\eta$ receive in these steps by the exceptions in Lemma~\ref{lem:hubs}. We claim that $\eta$ has at most
+\[
+\max\bigl(1,L-f(\eta)\bigr)+e(\eta)
+\]
+leaves. This is true for $n=M$. In a step in which the ancestor lies in an inserted copy, it keeps its leaves and receives as many as are counted in $e$. In a step in which it lies in a base copy, it receives none, and it loses one leaf if it has at least two. In this case the number of leaves after the step is at most $\max(1,L-f)-1+e$, where $f$ and $e$ are the numbers before the step, and this is at most $\max(1,L-(f+1))+e$. If the ancestor has only one leaf, the claim is clear. This proves the claim by induction.
+
+In the step from $\Ph_m$ to $\Ph_{m+1}$, exactly $A_mN_m$ leaves are received, one for every node and every base copy. Every hub of $\Ph_{m+1}$ is an ancestor of exactly $k_n/k_{m+1}$ hubs of $\Ph_n$. Therefore the sum of $e(\eta)$ over all hubs $\eta$ of $\Ph_n$ is
+\[
+\sum_{m=M}^{n-1}A_mN_m\,\frac{k_n}{k_{m+1}}=k_n\sum_{m=M}^{n-1}\gamma_m\le\frac{k_n}6 .
+\]
+Let $\delta_n$ be the share of the hubs $\eta$ of $\Ph_n$ with $f(\eta)<L$. The hubs of $\Ph_n$ that have a given ancestor in $\Ph_M$ correspond to the choices of one of the $A_m+2N_m$ copies for every $m=M,\dots,n-1$. So $\delta_n$ is the probability that fewer than $L$ of $n-M$ independent events with the probabilities $\beta_M,\dots,\beta_{n-1}$ occur. By Lemma~\ref{lem:beta} and the second Borel--Cantelli lemma, $\delta_n\to0$ for $n\to\infty$.
+
+A hub with $f(\eta)\ge L$ has at most $1+e(\eta)$ leaves, and every other hub has at most $1+L+e(\eta)$ leaves. So by \eqref{eq:hubs},
+\[
+\tfrac43k_n\ \le\ \tfrac23k_n(1+L\,\delta_n)+\tfrac16k_n .
+\]
+For large $n$ this is false. So the sum diverges, and the second claim follows from \eqref{eq:gamma}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:deletion}}
+We also write $\Ph_m$ for the region of the plan $\Ph_m$. By Lemma~\ref{lem:plan}(a) and (b), $\theta(\Ph_m)\le k_m$, and $\Ph_m$ has no corner contacts. The pairs in $E_m$ are different runs of private cells, so they belong to different extended runs with private cells. Hence $\pst(\Ph_m)\ge|E_m|$.
+
+\emph{$\Ph_m$ is connected.} We use Lemma~\ref{lem:plan}(c). In $\Ph_0$ the rectangle $v$ has common cells with $y$ and $x$. In the step from $P$ to $P'$, two rectangles of the same copy that have a common cell in $P$ also have one in $P'$, because their sides and events keep their order, except that some starts come earlier and some ends come later. Therefore it is enough to show that every inserted copy has a common cell with every base copy. Since $(c_t,\rho_t)$ is a run in state $\tau_t$ of $P$, the rectangle $u$ with the right side $\rho_t$ is active in this state.
+So $B_ju$ is active in the last state of the period of $C_t$. In this state $C_tx_j$ is active, too, and both rectangles contain the column directly to the left of $B_j\rho_t$. So $C_t$ and $B_j$ have a common cell, for all $t$ and $j$. The mirror statement holds for $D_t$ and $B_j$.
+
+\emph{Both directions.} We proceed as in Section~\ref{sec:both}. Let $k=k_m$ and $n=2k-1$, let $\Ph_m^\top$ be $\Ph_m$ with rows and columns exchanged, moved by $n$ columns to the right and $n+1$ rows down, let $J=[0,n)\times[n,2n+1)$, and let $\widehat Q_m=\Ph_m\cup J\cup\Ph_m^\top$. As in the proof of Theorem~\ref{thm:both}, $\widehat Q_m$ is connected and has no corner contacts, and $\theta(\widehat Q_m)\le2k+1$.
+
+We show that $\pst(\widehat Q_m)\ge\pst(\Ph_m)$. The rows $0,\dots,n-1$ of $\widehat Q_m$ are the rows of $\Ph_m$. In row $n-1$ only one rectangle of $\Ph_m$ is active, a late one, so this row does not contain all columns $0,\dots,n-1$, by (E1). Consider an extended run of $\widehat Q_m$ that contains a cell of $\Ph_m$ and arises from a run in a row $\ge n$. This run contains one of the columns $0,\dots,n-1$, so it contains all of them, since $J$ does. But then it cannot be extended to row $n-1$, a contradiction. Hence the extended runs of $\widehat Q_m$ that contain a cell of
+$\Ph_m$ arise from the runs of $\Ph_m$, and in the rows $0,\dots,n-1$ they coincide with the extended runs of $\Ph_m$. So every private cell of $\Ph_m$ is a private cell of $\widehat Q_m$, and different extended runs of $\Ph_m$ give different ones of $\widehat Q_m$.
+
+We show that $\pstt(\widehat Q_m)\ge\pst(\Ph_m)$. The columns $n,\dots,2n-1$ of $\widehat Q_m$ are the rows of $\Ph_m$, and the cells of $\widehat Q_m$ in these columns belong to $\Ph_m^\top$. Consider the runs of the columns of $\widehat Q_m$, extended to the left and to the right. If such a run lies in one of the columns $0,\dots,n-1$, then its extension contains no cell of $\Ph_m^\top$: either the run contains no cell of $J$ and lies in the rows $0,\dots,n-1$, or it contains row $n$, and no cell of the columns $n,\dots,2n-1$ lies in one of the rows $0,\dots,n$.
+So we can argue as before: the private cells of $\Ph_m$ with respect to its row runs give private cells of $\widehat Q_m$ with respect to its column runs.
+
+Altogether,
+\[
+\min\bigl(\pst(\widehat Q_m),\pstt(\widehat Q_m)\bigr)\ \ge\ |E_m|\ \ge\ \frac{|E_m|}{2k_m+1}\,\theta(\widehat Q_m)\ \ge\ \frac37\cdot\frac{|E_m|}{k_m}\,\theta(\widehat Q_m),
+\]
+since $k_m\ge3$. By Proposition~\ref{prop:gamma} this proves Theorem~\ref{thm:deletion}. \qed
+
+\smallskip
+The numbers for the first plans are $k_m=3,15,300,100\,800$ and $|E_m|=4,22,472,167\,296$ for $m=0,1,2,3$. The program \texttt{check\_deletion.py} builds the regions $\Ph_0$, $\Ph_1$, $\Ph_2$, checks the lists and the hub systems, and finds that $\pst(\Ph_m)=|E_m|$, $\pstt(\Ph_m)=k_m$ and $\theta(\Ph_m)=\alpha(\Ph_m)=k_m$ for $m\le2$. It also tests the step on other two-sided plans. The ratio $|E_m|/k_m$ grows very slowly, and our proof gives no explicit bound for it.
+
+%=====================================================================
+\section{A polygon formed by 52 rectangles}\label{sec:small}
+
+\begin{proof}[Proof of Theorem~\ref{thm:small}]
+Let $R$ be the union of the $52$ rectangles in Table~\ref{tab:rects}; see Figure~\ref{fig:small}. It has $7343$ cells. The program \texttt{check\_52.py} verifies the following facts directly from the definitions. The region is connected, has no corner contacts, and has $54$ holes. If we list the runs of all $101$ rows and extend them, we get $157$ different rectangles, and we also get $157$ if rows and columns are exchanged. Finally, the $52$ cells in Table~\ref{tab:cells}, which are marked in Figure~\ref{fig:small}, form an antirectangle: for any two of them, the box that they span contains a cell outside $R$.
+Therefore $52\le\alpha(R)\le\theta(R)\le52$.
+\end{proof}
+
+\begin{table}[t]
+\caption{The region of Theorem~\ref{thm:small}. The entry $a$--$b/c$--$d$ stands for the rectangle $[a,b)\times[c,d)$.}\label{tab:rects}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llllllll@{}}
+\hline
+56--86/0--5 & 50--63/1--17 & 80--88/2--14 & 27--70/3--8 & 68--77/6--21 & 65--89/7--11 & 15--47/4--29\\
+59--67/9--27 & 84--90/10--33 & 55--83/12--19 & 9--53/13--22 & 52--58/18--34 & 75--85/15--45 & 49--74/20--25\\
+6--23/16--50 & 62--87/24--36 & 44--51/23--48 & 28--60/26--31 & 57--66/28--60 & 5--42/30--39 & 37--54/32--44\\
+29--73/35--41 & 1--14/38--61 & 69--81/37--63 & 18--33/40--59 & 48--82/43--51 & 16--41/42--53 & 39--46/46--68\\
+36--67/49--56 & 12--17/52--84 & 64--78/54--84 & 32--38/55--73 & 28--61/58--65 & 8--25/57--67 & 45--79/61--77\\
+21--30/62--92 & 19--42/66--71 & 0--4/47--74 & 3--10/64--86 & 2--20/70--76 & 35--53/69--89 & 18--34/72--83\\
+11--55/75--80 & 54--72/79--93 & 6--13/78--97 & 31--76/82--87 & 15--24/81--100 & 5--40/85--91 & 43--61/88--98\\
+26--71/90--95 & 7--27/94--99 & 22--44/96--101\\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{An antirectangle with $52$ cells in the region of Theorem~\ref{thm:small}. The cells are listed in the order of the rectangles in Table~\ref{tab:rects}.}\label{tab:cells}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lllllllll@{}}
+\hline
+$(56,0)$ & $(51,1)$ & $(80,6)$ & $(27,3)$ & $(68,11)$ & $(65,8)$ & $(15,4)$ & $(59,19)$ & $(84,14)$ \\
+$(55,17)$ & $(11,15)$ & $(52,25)$ & $(75,23)$ & $(49,22)$ & $(7,28)$ & $(62,27)$ & $(44,31)$ & $(28,29)$ \\
+$(58,31)$ & $(5,32)$ & $(39,41)$ & $(32,39)$ & $(1,39)$ & $(69,42)$ & $(18,54)$ & $(48,48)$ & $(35,42)$ \\
+$(41,46)$ & $(47,50)$ & $(12,69)$ & $(64,60)$ & $(37,65)$ & $(28,61)$ & $(8,61)$ & $(45,68)$ & $(21,71)$ \\
+$(19,69)$ & $(0,49)$ & $(3,77)$ & $(2,74)$ & $(38,71)$ & $(18,80)$ & $(11,76)$ & $(54,81)$ & $(6,93)$ \\
+$(31,83)$ & $(15,84)$ & $(5,86)$ & $(43,89)$ & $(26,92)$ & $(7,97)$ & $(22,100)$\\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\input{figs/fig_52}
+\caption{Left: the region of Theorem~\ref{thm:small}. Right: the $52$ rectangles and the cells of Table~\ref{tab:cells}, one in each rectangle.}\label{fig:small}
+\end{figure}
+
+Franzblau remarked that $p\le3\theta$ holds if no four vertices of the polygon lie on one horizontal line \cite[p.~319]{Franzblau89}. In our region there are horizontal lines that contain four or more vertices. Franzblau's bound $p\le2\theta+h-1$ shows that a connected region with $\pb>3\theta$ has at least $\theta+2$ holes. Our region has $54=52+2$ holes, so no connected region with $\theta=52$ and $\pb>3\theta$ has fewer.
+
+The bound of Theorem~\ref{thm:growth} exceeds $3$ only for $m\ge30$, and $k_{30}$ is a number with more than $2\cdot10^8$ digits. We therefore also give an explicit family of moderate size for which $\pb/\theta$ stays above a constant larger than $3$. It is not used in the rest of the paper. Let $B$ be the set of the $26$ rectangles in Table~\ref{tab:block}; they lie in $36$ columns.
+\begin{table}[t]
+\caption{The set $B$ of $26$ rectangles, in the notation of Table~\ref{tab:rects}.}\label{tab:block}
+\footnotesize\centering
+\begin{tabular}{@{}llllllll@{}}
+10--23/0--7 & 24--27/2--27 & 3--13/4--13 & 22--29/6--19 & 14--31/8--15 & 32--36/10--17 & 10--17/12--29\\
+30--34/14--31 & 28--35/16--21 & 20--23/18--35 & 18--29/20--25 & 26--33/22--63 & 14--19/24--49 & 12--25/26--33\\
+8--11/28--53 & 22--27/30--37 & 6--13/32--45 & 4--21/34--41 & 18--25/36--55 & 0--3/38--43 & 1--5/40--57\\
+2--7/42--47 & 12--15/44--61 & 6--17/46--51 & 2--9/48--91 & 16--21/50--75
+\end{tabular}
+\end{table}
+Let $B_c$ be $B$ moved down by $52c$ rows, and let $T_M$ be the union of the rectangles in $B_0,\dots,B_{M-1}$.
+
+\begin{theorem}\label{thm:family}
+For every $M\ge1$ the region $T_M$ is connected, has no corner contacts, and satisfies $\theta(T_M)\le26M$ and $\pb(T_M)=82M-17$. Hence $\pb(T_M)>3\,\theta(T_M)$ for $M\ge5$, and $\liminf_{M\to\infty}\pb(T_M)/\theta(T_M)\ge\frac{41}{13}\approx3.15$.
+\end{theorem}
+
+\begin{proof}
+We call the rows $52c,\dots,52c+51$ \emph{band $c$}. The rectangles in $B_c$ lie in the rows $52c,\dots,52c+90$. Therefore band $c$ meets only $B_{c-1}$ and $B_c$ (as far as these belong to $T_M$), and $T_M$ has cells in the bands $0,\dots,M$ only. For $M\le4$ the
+program \texttt{check\_family.py} counts the rectangles of \PE{} from the definition. It finds that all of them have at most $43$ rows, and that the numbers of those whose first row lies in band $0,1,\dots,M$ are
+\begin{equation}\label{eq:bands}
+65,\,0;\qquad 65,\,82,\,0;\qquad 65,\,82,\,82,\,0;\qquad 65,\,82,\,82,\,82,\,0\qquad(M=1,2,3,4).
+\end{equation}
+This proves the formula for $M\le4$. The program also finds that these regions are connected and have no corner contacts. For $M>4$, any two consecutive bands of $T_M$ look like two consecutive bands of $T_3$, moved down by a multiple of $52$ rows, so there are no corner contacts either. The regions of $B_c$ and $B_{c+1}$ are connected and have the common cell $(12,52(c+1))$, so $T_M$ is connected.
+
+Let $M>4$. \emph{Every rectangle of the heuristic has at most $43$ rows.} Otherwise, there is a run $I$ whose columns are filled in $44$ consecutive rows, one of which is the row of $I$. These rows lie in two consecutive bands $c$ and $c+1$ with $0\le c<M$.
+If $c=0$, these bands are filled as in $T_3$. If $c+1=M$, they are filled as the last two bands of $T_3$. In all other cases they are filled by $B_{c-1}$, $B_c$ and $B_{c+1}$, like the bands $1$ and $2$ of $T_3$. In each case, the heuristic would also produce a rectangle with
+at least $44$ rows for $T_3$, a contradiction.
+
+Hence a rectangle whose first row lies in band $c$, together with the rows directly above and below it, lies in the bands $c-1$, $c$ and $c+1$. So the number of these rectangles depends only on how these three bands are filled. For $c=0$ and $c=1$ they are filled as in $T_4$. For $2\le c\le M-2$ they are filled
+by $B_{c-2},\dots,B_{c+1}$, as for $c=2$ in $T_4$. For the last two bands, $c=M-1$ and $c=M$, they are filled as for the last two bands of $T_4$, $c=3$ and $c=4$. By \eqref{eq:bands} the numbers are $65,82,\dots,82,0$, and their sum is $65+82(M-1)=82M-17$. Finally, $82M-17>78M$ for $M\ge5$.
+\end{proof}
+
+This concerns only the version that cuts horizontally: with rows and columns exchanged, the heuristic yields only $35M+16$ rectangles for $T_M$ if $M\le10$, by the same program.
+
+%=====================================================================
+\section{Regions with \texorpdfstring{$\theta/\alpha$ close to $3/2$}{theta/alpha close to 3/2}}\label{sec:threehalves}
+
+The idea is as follows. Suppose that five rectangles in a region are arranged in a cycle such that any two consecutive ones have a common cell. For each of the five consecutive pairs we choose a common cell. The five chosen cells form a cycle, too: any two neighbors in this cycle lie in one of the five rectangles. Suppose that no other two chosen cells lie in a common rectangle in the region.
+Then every rectangle in the region contains at most two chosen cells, so at least three rectangles are needed to cover all five. On the other hand, each of the five rectangles contains at most one cell of an antirectangle, so an antirectangle contains at most two cells that lie in two or more of the five rectangles. (The examples of Szemer\'edi and Chung were explained by such cycles already in \cite[p.~398]{CKSS81}: one can assume that certain rectangles belong to the optimal cover. Among the cells that they leave uncovered there are five that form a cycle as above, so at least three more rectangles are needed, but an antirectangle contains at most two of the uncovered cells. See also \cite[p.~8]{Najman14}.)
+
+This would give the ratio $\frac32$ if there were no cells that lie in only one of the five rectangles. To make their contribution small, we nest $m$ such cycles around one missing cell. Then four further rectangles, the arms, contain all these cells except one cell for each cycle. For the exceptional cells we put $n$ copies of the nest along a diagonal, such that the exceptional cells of each copy lie in two rectangles of a cycle of the next copy.
+Only those of the last copy remain; they are the summand $m$ in $\alpha=n(2m+4)+m$.
+
+\subsection{The regions}
+Let $m\ge1$ and $s=2m+2$. For $j=1,\dots,m$ let $a_j=2j$ and $b_j=s-2j$. These numbers are even and lie between $2$ and $s-2$. We have
+\begin{equation}\label{eq:ab}
+a_j+b_j=s,\qquad b_j=a_{m+1-j},\qquad a_i+2\le a_j\ \text{ and }\ b_j+2\le b_i\ \text{ for }i<j .
+\end{equation}
+For every $j$ we take the five rectangles
+\[
+\begin{array}{lll}
+A_j=[-a_j,-1]\times[-b_j,b_j-1],\quad & B_j=[-a_j,a_j]\times[1,b_j-1],\quad & C_j=[1,a_j]\times[1,b_j],\\
+D_j=[1,a_j-1]\times[-b_j,b_j],\quad & E_j=[-a_j,a_j-1]\times[-b_j,-1]
+\end{array}
+\]
+and the five cells
+\[
+\begin{array}{lll}
+p_j=(-(a_j-1),-(b_j-1)),\quad & q_j=(-(a_j-1),b_j-1),\quad & r_j=(a_j,b_j-1),\\
+u_j=(a_j-1,b_j),\quad & v_j=(a_j-1,-(b_j-1)).
+\end{array}
+\]
+We call these five cells the \emph{ring} $j$. The rectangle $A_j$ contains $p_j$ and $q_j$, $B_j$ contains $q_j$ and $r_j$, $C_j$ contains $r_j$ and $u_j$, $D_j$ contains $u_j$ and $v_j$, and $E_j$ contains $v_j$ and $p_j$.
+
+Furthermore, we take the four \emph{arms}
+\[
+[1,s]\times[0,0],\qquad[-(s-1),-1]\times[0,0],\qquad[0,0]\times[1,s],\qquad[0,0]\times[-(s-1),-1].
+\]
+The first two are horizontal, the other two are vertical. Their \emph{ends} are the four cells $(\pm(s-1),0)$ and $(0,\pm(s-1))$.
+(Two of the arms have one more cell beyond their end. This only serves to avoid corner contacts between $F+z_t$ and $F+z_{t+1}$, see below.)
+
+Let $F$ be the union of these $5m+4$ rectangles; see Figure~\ref{fig:threehalves} on the left. The cell $(0,0)$ does not belong to $F$. For $n\ge1$ let
+\[
+S_{m,n}=\bigcup_{t=0}^{n-1}(F+z_t),\qquad z_t=(ts,ts).
+\]
+We call the cells $z_0,\dots,z_{n-1}$ the \emph{centers}. The translates by $z_t$ of the rectangles, rings, arms and ends above are the rectangles, rings, arms and ends of the center $z_t$. By \eqref{eq:ab},
+\begin{equation}\label{eq:fit}
+z_t+(a_j,b_j)=z_{t+1}-(a_{m+1-j},b_{m+1-j}).
+\end{equation}
+Thus, for $t<n-1$, the last cell $z_t+(a_j,b_j)$ of the rectangle $C_j$ of $z_t$ belongs to the rectangles $A_{m+1-j}$ and $E_{m+1-j}$ of $z_{t+1}$; see Figure~\ref{fig:threehalves} on the right.
+
+The \emph{reflection} $(x,y)\mapsto(y,x)$ maps every center to itself, and by \eqref{eq:ab} it maps $F$ and $S_{m,n}$ to themselves. For every center it exchanges the horizontal and the vertical arms, and it maps the cells $p_j,q_j,r_j,u_j,v_j$ to $p_{j'},v_{j'},u_{j'},r_{j'},q_{j'}$, where $j'=m+1-j$.
+
+\begin{figure}[t]
+\centering
+\input{figs/fig_three_halves}
+\caption{Left: the region $F$ for $m=3$, with the rectangles $A_2,\dots,E_2$ (their names stand in cells that lie in no other of the five), the ring $2$ (letters $p,q,r,u,v$), the other two rings (circles), the four ends (squares) and the gaps of the center (crosses). Right: the region $S_{3,2}$. The dark cell with the number $j$ is the last cell of the rectangle $C_j$ of $z_0$ (solid) and
+belongs to the rectangles $A_{4-j}$ and $E_{4-j}$ of $z_1$, whose intersection is dashed.}\label{fig:threehalves}
+\end{figure}
+
+\subsection{Upper bounds}
+We show that
+\begin{equation}\label{eq:upper}
+\theta(S_{m,n})\le n(3m+4)\qquad\text{and}\qquad\alpha(S_{m,n})\le n(2m+4)+m .
+\end{equation}
+The cells of $B_j$ and $E_j$ outside column $0$ belong to $A_j\cup C_j\cup D_j$, and their cells in column $0$ belong to the vertical arms. Thus $S_{m,n}$ is covered by the four arms and the $3m$ rectangles $A_j$, $C_j$, $D_j$ of every center. This is the first bound.
+
+For the second one, let $W_j$ be the set of all cells that lie in at least two of the rectangles $A_j,\dots,E_j$. A cell that lies in only one of them lies in row $0$ (in $A_j$ or $D_j$) or in column $0$ (in $B_j$ or $E_j$), or it is the cell $(a_j,b_j)$ of $C_j$. Therefore $F$ is the union of the four arms, the sets $W_1,\dots,W_m$ and the $m$ cells $(a_j,b_j)$.
+By \eqref{eq:fit}, the cell $(a_j,b_j)$ of $z_t$ lies in the set $W_{m+1-j}$ of $z_{t+1}$ if $t<n-1$. Hence $S_{m,n}$ is the union of $4n$ arms, $mn$ translates of the sets $W_j$, and the $m$ cells $z_{n-1}+(a_j,b_j)$.
+An antirectangle contains at most one cell of each arm. It also contains at most two cells of $W_j$: each of these cells lies in at least two of the five rectangles, and each of the five rectangles contains at most one cell of the antirectangle, so the number of cells is at most $\frac52$. The same holds for the translates of $W_j$. This gives the second bound.
+
+\subsection{Gaps}
+In order to show that two cells of $S_{m,n}$ do not lie in a common rectangle in $S_{m,n}$, we shall name a cell outside $S_{m,n}$ in the box that they span. Let $\Pi$ be the set of all pairs $(x,y)$ of odd positive integers with $x+y=s$. The \emph{gaps} of a center $z$ are the following cells:
+\begin{enumerate}
+\item[(G1)] $z$ itself and the cells $z\pm(x,y)$ with $(x,y)\in\Pi$;
+\item[(G2)] the cells $z+g_j$ and $z+g'_j$ for $1\le j\le m$, where $g_j=(a_j,-(b_j-1))$ and $g'_j=(-(a_j-1),b_j)$;
+\item[(G3)] $z+(s-1,-1)$, $z+(-(s-1),1)$, $z+(1,-(s-1))$ and $z+(-1,s-1)$.
+\end{enumerate}
+By \eqref{eq:ab}, the reflection maps the gaps of $z_t$ to the gaps of $z_t$. For $1\le j\le m$ the two pairs
+\[
+f_j=(a_j+1,b_j-1)\qquad\text{and}\qquad f'_j=(a_j-1,b_j+1)
+\]
+belong to $\Pi$.
+
+\begin{lemma}\label{lem:gaps}
+No gap of a center belongs to $S_{m,n}$.
+\end{lemma}
+
+\begin{proof}
+First we show that $F$ contains no gap of the center $(0,0)$. The gap $(0,0)$ is not in $F$, and the other gaps do not lie in row $0$ or column $0$. Let $x,y\ge1$. If $(x,y)$ or $(-x,-y)$ is a gap, then $(x,y)\in\Pi$; if $(x,-y)$ is a gap, then it is one of the cells $g_i$, $(s-1,-1)$ and $(1,-(s-1))$.
+\begin{itemize}
+\item If $(x,y)\in F$, then $x\le a_j$ and $y\le b_j$ for some $j$. If $x$ and $y$ are odd, then $x\le a_j-1$ and $y\le b_j-1$, so $x+y\le s-2$ and $(x,y)\notin\Pi$. The same holds if $(-x,-y)\in F$.
+\item If $(x,-y)\in F$, then $(x,-y)$ lies in some $D_j$ or $E_j$, so $x\le a_j-1$ and $y\le b_j$. For $(x,-y)=g_i$ this would mean $a_i\le a_j-1$ and $b_i\le b_j+1$. By \eqref{eq:ab}, the first inequality gives $i<j$ and the second one $i\ge j$, a contradiction. Moreover, $x\le s-3$ and $y\le s-2$, so $(x,-y)$ is not one of the cells in (G3).
+\item If $(-x,y)\in F$ is a gap, then so is its image $(y,-x)$ under the reflection, and this case has been excluded.
+\end{itemize}
+
+Now suppose that a gap of $z_t$ belongs to $F+z_k$, where $k\ne t$. We call $z_t+[-(s-1),s-1]\times[-(s-1),s-1]$ the \emph{frame} of $z_t$. It contains all gaps of $z_t$, and it contains $F+z_t$ except for the two cells $z_t+(s,0)$ and $z_t+(0,s)$, which do not lie in any frame. Hence the gap lies in the frames of $z_t$ and $z_k$. Frames of centers that are not consecutive are disjoint, so $z_t$ and $z_k$ are consecutive. The frames of $z_t$ and $z_{t+1}$ have the intersection $z_t+[1,s-1]\times[1,s-1]$.
+There the gaps of $z_t$ are the cells $z_t+(x,y)$ with $(x,y)\in\Pi$, and the gaps of $z_{t+1}$ are the cells $z_{t+1}-(x,y)$ with $(x,y)\in\Pi$. These are the same cells, because $(s-x,s-y)\in\Pi$ for $(x,y)\in\Pi$. So our gap of $z_t$ is also a gap of $z_k$, and it belongs to $F+z_k$. This is impossible by the first part.
+\end{proof}
+
+\subsection{Lower bounds}
+We call two cells of $S_{m,n}$ \emph{separated} if the box that they span contains a gap. By Lemma~\ref{lem:gaps}, separated cells do not lie in a common rectangle in $S_{m,n}$.
+
+\begin{lemma}\label{lem:separated}
+In $S_{m,n}$ the following holds.
+\begin{enumerate}
+\item[(a)] A rectangle in $S_{m,n}$ that contains an end lies in the row or in the column of a center and contains no other end and no cell of a ring.
+\item[(b)] In every ring, the pairs $\{p_j,r_j\}$, $\{p_j,u_j\}$, $\{q_j,u_j\}$, $\{q_j,v_j\}$ and $\{r_j,v_j\}$ are separated.
+\item[(c)] Any two cells of different rings, of the same center or of different centers, are separated.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We use coordinates relative to the center $z_t$ that we consider.
+
+(a) By the reflection it is enough to consider the ends $(s-1,0)$ and $(-(s-1),0)$. The cells directly above and below them are gaps: $(s-1,1)$ and $(-(s-1),-1)$ by (G1), and $(s-1,-1)$ and $(-(s-1),1)$ by (G3). Hence a rectangle in $S_{m,n}$ that contains one of these two ends lies in the row of $z_t$, and it does not contain $z_t$. The two ends lie on different sides of $z_t$. No other end and no cell of a ring lies in this row:
+all rows of centers have numbers divisible by $s$, the horizontal ends of other centers lie in other rows of this kind, and all cells of the rings and the vertical ends lie in rows $ks+y$ with $1\le|y|\le s-1$.
+
+(b) The boxes spanned by $p_j$ and $r_j$, by $p_j$ and $u_j$, and by $q_j$ and $v_j$ contain the center. The box spanned by $q_j=(-(a_j-1),b_j-1)$ and $u_j=(a_j-1,b_j)$ contains $g'_j=(-(a_j-1),b_j)$, and the box spanned by $r_j=(a_j,b_j-1)$ and $v_j=(a_j-1,-(b_j-1))$ contains $g_j=(a_j,-(b_j-1))$.
+
+(c) \emph{Two rings $i<j$ of the same center.} If one of the cells is $v_i$ or $v_j$ and the other one is $q_i$ or $q_j$, then the box contains the center. The reflection exchanges the letters $q$ and $v$, and also $r$ and $u$. Therefore it maps every other pair that contains $v_i$ or $v_j$ to a pair without the letter $v$, and we only have to consider pairs without this letter. For them, the box contains the gap in the following table.
+\[
+\begin{array}{c|cc}
+ & p_j,\ q_j & r_j,\ u_j\\\hline
+p_i & -f_i=(-(a_i+1),-(b_i-1)) & (0,0)\\
+q_i,\ r_i,\ u_i & \phantom{-}g'_j=(-(a_j-1),b_j)\hfill & f_i=(a_i+1,b_i-1)
+\end{array}
+\]
+To see this, we use \eqref{eq:ab}. The cells $p_j$ and $q_j$ lie in column $-(a_j-1)\le-(a_i+1)$ and in rows between $-(b_j-1)>-(b_i-1)$ and $b_j-1$. The cells $r_j$ and $u_j$ lie in columns $\ge a_j-1\ge a_i+1$ and in rows between $1$ and $b_j<b_i-1$.
+The cell $p_i$ lies in column $-(a_i-1)$ and row $-(b_i-1)$. The cells $q_i$, $r_i$ and $u_i$ lie in columns between $-(a_i-1)>-(a_j-1)$ and $a_i$, and in rows $\ge b_i-1>b_j$.
+
+\emph{Rings of the centers $z_t$ and $z_k$ with $k\ge t+2$.} Relative to its own center, every cell of a ring has coordinates between $-(s-2)$ and $s-2$. Hence, relative to $z_t$, the coordinates are at most $s-2$ for the first cell and at least $s+2$ for the second one, and the box contains the center $z_{t+1}=z_t+(s,s)$.
+
+\emph{Rings of the centers $z_t$ and $z_{t+1}$.} Let the first cell belong to the ring $j$ of $z_t$, and the second one to the ring $m+1-i$ of $z_{t+1}$, where $1\le i,j\le m$. We denote the cells of the second ring by $p',q',r',u',v'$. By \eqref{eq:ab}, relative to $z_t$ we have
+\[
+p'=(a_i+1,b_i+1),\qquad q'=(a_i+1,s+a_i-1),\qquad v'=(s+b_i-1,b_i+1),
+\]
+and both coordinates of $r'$ and $u'$ are larger than $s$. We name a gap in the box for each pair.
+\begin{itemize}
+\item If the second cell is $r'$ or $u'$, the box contains $z_{t+1}$. If the first cell is $p_j$, the box contains $z_t$.
+\item $q_j=(-(a_j-1),b_j-1)$ and one of the cells $p'$, $q'$, $v'$: the box contains the columns from $-(a_j-1)$ to $a_i+1$. If the second cell lies in row $b_j$ or below it, the box contains $g'_j=(-(a_j-1),b_j)$. Otherwise, the second cell is $p'$ or $v'$ and lies in row $b_i+1\le b_j-1$, and the box contains $f'_i=(a_i-1,b_i+1)$.
+\item $r_j=(a_j,b_j-1)$ and one of the cells $p'$, $q'$, which lie in column $a_i+1$: if $i\ge j$, the box contains $f_j=(a_j+1,b_j-1)$. If $i<j$, then $a_i+1\le a_j-1$, and the second cell lies in row $b_i+1\ge b_j+3$ or in row $s+a_i-1>b_j+1$. So the box contains $f'_j=(a_j-1,b_j+1)$.
+\item $u_j=(a_j-1,b_j)$ and $q'$: the box contains $f'_j=(a_j-1,b_j+1)$, because $b_j+1\le s-1<s+a_i-1$.
+\item The remaining pairs are $v_j$ with $p'$, $q'$, $v'$, $u_j$ with $p'$, $v'$, and $r_j$ with $v'$. The reflection maps them to pairs of the last three kinds.\qedhere
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:threehalves}]
+\emph{Lower bound for $\theta$.} By Lemma~\ref{lem:separated}(a), a rectangle in $S_{m,n}$ contains at most one end, and if it contains an end, it contains no cell of a ring. By (c), it contains cells of at most one ring, and by (b), it contains at most two of them: two cells of a ring that are not separated are neighbors in the cyclic order $p_j,q_j,r_j,u_j,v_j$, and among any three
+of the five cells there are two that are not neighbors. Therefore a cover needs $4n$ rectangles for the ends and at least three more for each of the $mn$ rings. Hence $\theta(S_{m,n})\ge n(3m+4)$.
+
+\emph{Lower bound for $\alpha$.} We choose the $4n$ ends, the cells $q_j$ and $v_j$ of all $mn$ rings, and the $m$ cells $w_j=z_{n-1}+(a_j,b_j)$, $1\le j\le m$. We claim that they form an antirectangle. By Lemma~\ref{lem:separated}, and since the cells $w_j$ do not lie in the row or column of a center, we only have to consider pairs that contain some $w_j$ and no end. We use coordinates relative to $z_{n-1}$.
+The box spanned by $w_i$ and $w_j$ with $i<j$ contains $f_i=(a_i+1,b_i-1)$. The box spanned by $w_j$ and the cell $q_i=(-(a_i-1),b_i-1)$ of $z_{n-1}$ contains $g'_i=(-(a_i-1),b_i)$ if $i\ge j$, and it contains $f_i$ if $i<j$. The pairs of $w_j$ and a cell $v_i$ of $z_{n-1}$ follow by the reflection.
+Finally, the box spanned by $w_j$ and a cell of a ring of $z_t$ with $t<n-1$ contains $z_{n-1}$. Hence $\alpha(S_{m,n})\ge4n+2mn+m$. Together with \eqref{eq:upper}, this gives the two numbers.
+
+\emph{$S_{m,n}$ is connected.} The eight cells around $(0,0)$ belong to $F$, and each of the $5m+4$ rectangles that form $F$ contains one of them. So $F$ is connected. By \eqref{eq:fit}, $F+z_t$ and $F+z_{t+1}$ have a common cell.
+
+\emph{$S_{m,n}$ has no corner contacts.} Let $c$ and $c'$ be two cells of $S_{m,n}$ that share only a corner, and let $d$ and $d'$ be the other two cells at this corner. We show that $d$ or $d'$ belongs to $S_{m,n}$.
+
+First suppose that $c$ and $c'$ belong to the same translate $F+z_t$. After a translation we have $c,c'\in F$, and we show that $d$ or $d'$ belongs to $F$. Let $F^+=F\cup\{(0,0)\}$. If a cell $(x,y)$ belongs to $F^+$ and $x\ne0$, then the next cell in row $y$ in the direction of column $0$ also belongs to $F^+$: it lies in the same one of the $5m+4$ rectangles as $(x,y)$, or it is the cell $(0,y)$ with $|y|\le s-2$,
+which is $(0,0)$ or lies in a vertical arm. By the reflection, the same holds with rows and columns exchanged.
+One of the four cells $c,c',d,d'$ is nearest to row $0$ and to column $0$; if $(0,0)$ is one of the four, then it is this one. If the nearest cell is $c$ or $c'$, say $c$, then $d\ne(0,0)$, and $d$ lies next to $c'$ in the direction of column $0$ or of row $0$. Hence $d$ belongs to $F$. If the nearest cell is $d$ or $d'$, say $d$, then $d$ lies next to $c$ in such a direction.
+Hence $d$ belongs to $F$, unless $d=(0,0)$. In this case $d'$ is one of the eight cells around $(0,0)$ and belongs to $F$.
+
+Now suppose that $c\in F+z_t$ and $c'\in F+z_k$ with $t<k$. We use coordinates relative to $z_t$. Those of $c$ are at most $s$ and not both equal to $s$, and those of $c'$ are at least $(k-t)s-(s-1)$. Therefore $k=t+1$, the coordinates of $c'$ are at least $1$, and those of $c$ are at least $0$. Let $Q=[1,s-1]\times[1,s-1]$. We claim that all cells of $Q$ except those in $\Pi$ belong to $S_{m,n}$. Let $(x,y)\in Q\setminus\Pi$ with $x+y\le s$.
+If $x$ is even, then $(x,y)\in C_j$ for $j=\frac x2$, since $y\le s-x=s-2j$. If $x$ is odd, then $x+y<s$ because $(x,y)\notin\Pi$, so $y\le s-x-1=s-2j$ and $(x,y)\in C_j$ for $j=\frac{x+1}2$. (In both cases $s-2j\ge y\ge1$, so $j\le m$.) If $x+y>s$, then $(s-x,s-y)\in C_j$ for some $j$ by what we have just shown. Hence $(x,y)=(s,s)-(s-x,s-y)$ belongs to the rectangle $A_j$ of $z_{t+1}$. This proves the claim.
+
+If $c\in Q$, then $c$ lies in one of the rectangles $C_j$ of $z_t$, because the cells of $B_j$ and $D_j$ with two positive coordinates belong to $C_j$. So its coordinates are at most $s-2$, and $c'$ belongs to $Q$, too. Then $d$ and $d'$ also belong to $Q$. They do not both belong to $\Pi$, because the first coordinates of two different elements of $\Pi$ differ by at least $2$. Hence one of them belongs to $S_{m,n}$.
+
+There remains the case $c\notin Q$. Then one of the coordinates of $c$ is $0$, because $(s,0)$ and $(0,s)$ are the only cells of $F$ with a coordinate $s$. Thus $c$ lies on an arm of $z_t$, and by the reflection we may assume that $c=(x,0)$ with $1\le x\le s$. Then $c'=(x',1)$ with $1\le x'\le s+1$. Here $x'\ne s+1$, since $(s+1,1)=z_{t+1}+(1,-(s-1))$ is a gap.
+Therefore $(x',0)$, which is $d$ or $d'$, belongs to the same arm as $c$.
+\end{proof}
+
+By Theorem~\ref{thm:threehalves}, $\theta/\alpha<\frac32$ for all regions $S_{m,n}$. For fixed $m$ and $n\to\infty$ the ratio tends to $\frac{3m+4}{2m+4}$. It is larger than $\frac{21}{17}$ if and only if $n(9m-16)>21m$, and larger than $\frac75$ if and only if $n(m-8)>7m$.
+
+The region $F$ has $8m^2+12m+6$ cells. Its cells in row $0$ and column $0$ are those of the arms, $4s-2=8m+6$ in number. Its cells with $x,y\ge1$ form $C_1\cup\dots\cup C_m$, where the columns $2j-1$ and $2j$ have $b_j=2(m+1-j)$ cells each, $2m(m+1)$ in all; the same number holds for $x,y\le-1$. Its cells with $x\ge1$ and $y\le-1$ form the union of the sets $[1,a_j-1]\times[-b_j,-1]$, where column $1$ has $2m$ cells and, for $2\le j\le m$, the columns $2j-2$ and $2j-1$ have $2(m+1-j)$ cells each, $2m^2$ in all.
+The cells with $x\le-1$ and $y\ge1$ are their images under the reflection.
+
+The coordinates of all cells of $F$ lie between $-(s-1)$ and $s$. Hence $F+z_t$ and $F+z_k$ are disjoint for $k\ge t+2$, and a common cell of $F+z_t$ and $F+z_{t+1}$ has, relative to $z_t$, coordinates $x,y\ge1$. Every cell $(x,y)$ of $F$ with $x,y\ge1$ lies in some $C_j$, so $x+y\le s$, with equality only for the cells $(a_j,b_j)$. In particular $x,y\le s-1$, so relative to $z_{t+1}$ both coordinates of the common cell are at most $-1$.
+Every cell $(x,y)$ of $F$ with $x,y\le-1$ satisfies $x+y\ge-s$; for the common cell this means $x+y\ge s$ relative to $z_t$, hence $x+y=s$. Thus $F+z_t$ and $F+z_{t+1}$ have exactly the $m$ cells $z_t+(a_j,b_j)$ in common (they are common by \eqref{eq:fit}), and $S_{m,n}$ has $n(8m^2+12m+6)-(n-1)m=n(8m^2+11m+6)+m$ cells.
+
+Among the regions $S_{m,n}$ with $\theta/\alpha>\frac{21}{17}$, the one with the fewest cells is $S_{3,6}$, with $669$ cells, $\theta=78$ and $\alpha=63$. (The condition implies $m\ge2$ and $n\ge3$. For $m=2,3,4,5$ the smallest possible $n$ are $22,6,5,4$, and for $m\ge6$ there are at least $1086$ cells.)
+Among those with $\theta/\alpha>\frac75$, it is $S_{12,22}$, with $28{,}392$ cells, $\theta=880$ and $\alpha=628$. (The condition implies $m\ge9$ and $n\ge8$. For $m=9,\dots,20$ the smallest possible $n$ are $64,36,26,22,19,17,16,15,14,13,13,12$, and for $m\ge21$ there are at least $30{,}141$ cells.)
+
+For these two regions and for all $m,n\le5$, the program \texttt{check\_three\_halves.py} tests directly in the region that it is connected and has no corner contacts, that the cover and the antirectangle above are correct, and which pairs of ends and cells of rings lie in a common rectangle.
+
+%=====================================================================
+\section{A region with 152 cells}\label{sec:fourthirds}
+
+The smallest region $S_{m,n}$ with $\theta/\alpha\ge\frac54$ is $S_{3,8}$, with $891$ cells. (The condition is $n(2m-4)\ge5m$.) Another arrangement of rectangles in cycles of five gives a much smaller region with this ratio. We take the five rectangles
+\[
+\begin{array}{lll}
+A_1=[1,8]\times[2,3],\quad & A_2=[4,8]\times[2,5],\quad & A_3=[4,13]\times[4,5],\\
+A_4=[11,13]\times[2,5],\quad & A_5=[1,13]\times[2,2]
+\end{array}
+\]
+and the five cells
+\[
+v_1=(1,2),\quad v_2=(6,3),\quad v_3=(6,4),\quad v_4=(13,5),\quad v_5=(13,2).
+\]
+The rectangle $A_i$ contains $v_i$ and $v_{i+1}$, where $v_6=v_1$. Let $S$ be the union of $A_1,\dots,A_5$, of the two rectangles $[12,14]\times[9,11]$ and $[11,14]\times[3,3]$, which we call \emph{tips}, and of the images of these seven rectangles under the quarter turn $\phi(x,y)=(14-y,x)$ and its powers; see Figure~\ref{fig:fourthirds}.
+The images of the two tips are also called tips, so there are eight of them. The set $\{v_1,\dots,v_5\}$ and its three images are the four \emph{rings}.
+In general, $\phi$ maps $[a,b]\times[c,d]$ to $[14-d,14-c]\times[a,b]$. The images of the seven rectangles are:
+\[
+\begin{array}{l|lll}
+ & \text{image under }\phi & \text{under }\phi^2 & \text{under }\phi^3\\\hline
+A_1=[1,8]\times[2,3] & [11,12]\times[1,8] & [6,13]\times[11,12] & [2,3]\times[6,13]\\
+A_2=[4,8]\times[2,5] & [9,12]\times[4,8] & [6,10]\times[9,12] & [2,5]\times[6,10]\\
+A_3=[4,13]\times[4,5] & [9,10]\times[4,13] & [1,10]\times[9,10] & [4,5]\times[1,10]\\
+A_4=[11,13]\times[2,5] & [9,12]\times[11,13] & [1,3]\times[9,12] & [2,5]\times[1,3]\\
+A_5=[1,13]\times[2,2] & [12,12]\times[1,13] & [1,13]\times[12,12] & [2,2]\times[1,13]\\
+\text{tip }[12,14]\times[9,11] & [3,5]\times[12,14] & [0,2]\times[3,5] & [9,11]\times[0,2]\\
+\text{tip }[11,14]\times[3,3] & [11,11]\times[11,14] & [0,3]\times[11,11] & [3,3]\times[0,3]
+\end{array}
+\]
+
+\begin{figure}[t]
+\centering
+\input{figs/fig_152}
+\caption{The region $S$, with its eight tips (dark), the rectangles $A_1,\dots,A_5$ (the name $A_2$ stands on the right side of this rectangle, the other names in cells that lie in no other of the five), the ring $v_1,\dots,v_5$ (numbered), the other three rings (circles), and the cells chosen in the tips (squares).}\label{fig:fourthirds}
+\end{figure}
+
+\begin{proposition}\label{prop:small}
+The region $S$ is connected, has no corner contacts, and has $152$ cells. It satisfies $\theta(S)=20$ and $\alpha(S)=16$.
+\end{proposition}
+
+\begin{proof}
+\emph{The runs of $S$.} From the definition we get the columns of the runs in the rows $0,\dots,8$:
+\begin{equation}\label{eq:runs}
+\begin{array}{r|cccccc}
+\text{row} & 0 & 1 & 2 & 3 & 4,\,5 & 6,\,7,\,8\\\hline
+\text{runs} & [3,3],\,[9,11] & [2,5],\,[9,12] & [1,13] & [0,8],\,[11,14] & [0,2],\,[4,13] & [2,5],\,[9,12]
+\end{array}
+\end{equation}
+The half turn $(x,y)\mapsto(14-x,14-y)$ maps $S$ to itself, and it gives the runs in the other rows. The rows $0,\dots,6$ contain $72$ cells and row $7$ contains $8$ cells, so $S$ has $2\cdot72+8=152$ cells.
+
+At a corner contact, a run ends in the column directly before the first column of a run in a neighboring row. By \eqref{eq:runs}, this does not happen in the rows $0,\dots,7$, and by the half turn it does not happen in the rows $7,\dots,14$ either. Hence $S$ has no corner contacts.
+
+Any two consecutive rectangles in the cycle $A_1,\dots,A_5$ have a common cell, so $A_1\cup\dots\cup A_5$ is connected. The rectangle $A_5$ also has a common cell with $\phi(A_5)=[12,12]\times[1,13]$. Applying $\phi$ repeatedly, we see that the union of $A_1,\dots,A_5$ and all their images is connected. The tip $[12,14]\times[9,11]$ meets $\phi(A_5)$, and the tip $[11,14]\times[3,3]$ meets $A_4$; the other six tips are images of these two and meet the corresponding images. Hence $S$ is connected.
+
+\emph{Upper bounds.} Let $E$ be the set of all cells that lie in at least two of the five rectangles $A_i$:
+\[
+E=[4,8]\times[2,5]\ \cup\ [1,8]\times[2,2]\ \cup\ [11,13]\times[2,2]\ \cup\ [11,13]\times[4,5] .
+\]
+The other cells of $A_1\cup\dots\cup A_5$ are those of $[1,3]\times[3,3]$, $[11,13]\times[3,3]$, $[9,10]\times[2,2]$ and $[9,10]\times[4,5]$. The first of these sets is covered by the tips $[0,2]\times[3,5]$ and $[3,3]\times[0,3]$, the second one by the tip $[11,14]\times[3,3]$, the third one by the tip $[9,11]\times[0,2]$, and the last one by $\phi([4,8]\times[2,5])=[9,12]\times[4,8]$, a part of $\phi(E)$. So the eight tips, the set $E$ and its three images cover $S$.
+Since $E\subseteq A_1\cup A_3\cup A_4$, we get $\theta(S)\le8+4\cdot3=20$. An antirectangle contains at most one cell of each tip. It also contains at most two cells of $E$: each of these cells lies in at least two of the five rectangles $A_i$, and each $A_i$ contains at most one cell of the antirectangle, so the number of cells is at most $\frac52$. This gives $\alpha(S)\le8+4\cdot2=16$.
+
+\emph{Lower bounds.} We choose the $20$ cells of the four rings and one cell in each tip, namely $(14,10)$, $(14,3)$ and their images. The images of a cell $(x,y)$ are $(14-y,x)$, $(14-x,14-y)$ and $(y,14-x)$. Hence the chosen cells of the tips are $(14,10),(4,14),(0,4),(10,0)$ and $(14,3),(11,14),(0,11),(3,0)$, and the other three rings are
+\[
+\begin{array}{l}
+\{(12,1),(11,6),(10,6),(9,13),(12,13)\},\\
+\{(13,12),(8,11),(8,10),(1,9),(1,12)\},\\
+\{(2,13),(3,8),(4,8),(5,1),(2,1)\}.
+\end{array}
+\]
+Every rectangle in $S$ that contains one of the cells $(14,10)$, $(14,3)$, $v_1,\dots,v_5$ is contained in one of the following rectangles:
+\begin{equation}\label{eq:maximal}
+\begin{array}{llcll}
+(14,10): & [12,14]\times[9,11]; & \quad & v_3=(6,4): & A_2,\ A_3;\\
+(14,3): & [11,14]\times[3,3]; & & v_4=(13,5): & A_3,\ A_4;\\
+v_1=(1,2): & A_1,\ A_5,\ [1,2]\times[2,5]; & & v_5=(13,2): & A_4,\ A_5.\\
+v_2=(6,3): & A_1,\ A_2,\ [0,8]\times[3,3];
+\end{array}
+\end{equation}
+This follows from \eqref{eq:runs}, because the columns of a rectangle in $S$ lie in one run of each of its rows. For example, $(6,1)$ and $(6,6)$ are not in $S$, so a rectangle in $S$ that contains $v_2=(6,3)$ lies in the rows $2,\dots,5$. If it meets row $4$, then its columns lie in the runs $[0,8]$ and $[4,13]$, and it is contained in $A_2$.
+Otherwise it lies in the rows $2$ and $3$, and it is contained in $A_1$ or in $[0,8]\times[3,3]$. The other cells are treated in the same way. For $(14,10)$ we need the rows $8,\dots,12$; by the half turn their runs are $[2,5],[9,12]$ in row $8$, $[1,10],[12,14]$ in the rows $9$ and $10$, $[0,3],[6,14]$ in row $11$, and $[1,13]$ in row $12$.
+
+The only chosen cells in the rows $2,\dots,5$ are $v_1,\dots,v_5$, $(14,3)$ and $(0,4)$, and the only one in $[12,14]\times[9,11]$ is $(14,10)$. Therefore $A_i$ contains only the chosen cells $v_i$ and $v_{i+1}$, and each of the other four rectangles in \eqref{eq:maximal} contains only one chosen cell. By symmetry, we get:
+\begin{equation}\label{eq:claim}
+\parbox{0.86\textwidth}{\emph{A rectangle in $S$ that contains a chosen cell of a tip contains no other chosen cell. Every other rectangle in $S$ contains at most two chosen cells, and if there are two, they belong to the same ring.}}
+\end{equation}
+Therefore a cover needs eight rectangles for the chosen cells of the tips and at least three more for each ring, and $\theta(S)\ge20$. By \eqref{eq:maximal}, the cells $v_1$ and $v_3$ do not lie in a common rectangle. With \eqref{eq:claim} it follows that the chosen cells of the tips and the images of $v_1$ and $v_3$ in the four rings form an antirectangle, and $\alpha(S)\ge16$. (The program \texttt{check\_152.py} checks \eqref{eq:runs}, \eqref{eq:maximal} and \eqref{eq:claim}, the set $E$ with the two facts about it that the upper bounds use, and the antirectangle, directly in the region. It does not search for $\theta$ and $\alpha$.)
+\end{proof}
+
+\begin{remark}\label{rem:lp}
+For a region $R$, let $\theta_f(R)$ be the fractional cover number: the smallest total weight of a system of rectangles in $R$ with nonnegative weights such that the rectangles containing a given cell always have total weight at least $1$. Then $\alpha\le\theta_f\le\theta$. For the region $S$ we have $\theta_f(S)=18$. For the upper bound, give weight $1$ to each tip and weight $\frac12$ to $A_1,\dots,A_5$ and to their images.
+For the lower bound, give weight $1$ to the cells chosen in the tips and weight $\frac12$ to the cells of the rings; by \eqref{eq:claim}, no rectangle in $S$ contains cells of total weight more than $1$. Hence $\theta/\theta_f=\frac{20}{18}$ and $\theta_f/\alpha=\frac{18}{16}$ for $S$. Heinrich-Litan and L\"ubbecke \cite[p.~16]{HLL07} conjectured that these ratios are never larger than
+$\frac{16}{15}$ and $\frac{15}{14}$, so both conjectures are false. (Najman's examples already imply that at least one of them is false: we have $\frac{16}{15}\cdot\frac{15}{14}=\frac87$, but the thesis contains a region, formed from two copies of Szemer\'edi's example, with $\theta\ge15$ and $\alpha\le13$ \cite[p.~10]{Najman14}, and $\frac{15}{13}>\frac87$.)
+\end{remark}
+
+%=====================================================================
+\section{Two upper bounds}\label{sec:upper}
+
+In this section we prove Theorems~\ref{thm:holes} and~\ref{thm:thin}. We call a run of $R$ a \emph{top run} if some cell directly above it does not belong to $R$, and a \emph{bottom run} if some cell directly below it does not belong to $R$. Let $t$ and $b$ be the numbers of top runs and of bottom runs. Two runs in consecutive rows with a common column form a \emph{shifted pair} if neither of their sets of columns contains the other.
+
+\begin{proposition}\label{prop:pieces}
+If $R$ is connected and has $h$ holes and $s$ shifted pairs, then $p(R)=t+b+h-1-s$.
+\end{proposition}
+
+\begin{proof}
+Let $V$ be the number of runs of $R$. We form a graph $G$ on the runs: two runs in consecutive rows are joined by an edge if they have a common column. Let $L$ be the number of edges. The interior of $R$ can be contracted to a drawing of $G$ in the plane, with one point for every run and one edge through the common side of every pair of joined runs; this is possible because every run is a rectangle and the common side of two joined runs is a single segment. Hence $G$ is connected, and every bounded face of this drawing contains exactly one hole of $R$. By Euler's formula, $L=V-1+h$.
+Let $\iota$ be the number of edges between runs with the same set of columns. As in the proof of Lemma~\ref{lem:runs}, gluing these runs together gives the partition in step~(1) of \PE, so $p(R)=V-\iota$.
+
+A run that is not a top run lies directly below a single run, and this run contains all its columns. A top run has a cell with no cell of $R$ directly above it, so no run directly above it contains all its columns. Hence exactly $V-t$ edges of $G$ lead from a run up to a run that contains its columns. In the same way, exactly $V-b$ edges lead from a run down to a run that contains its columns.
+Exactly $\iota$ edges are of both kinds, and the edges of neither kind are the shifted pairs. Therefore
+\[
+V-1+h=L=(V-t)+(V-b)-\iota+s ,
+\]
+and $p(R)=V-\iota=t+b+h-1-s$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:holes}]
+The first inequality is clear, since the partition in step~(1) of \PE{} is a cover. By Proposition~\ref{prop:pieces}, $p(R)\le t+b+h-1$. It remains to show that $t\le\alpha(R)$; by symmetry, then also $b\le\alpha(R)$. In every top run we choose a cell $c$ such that the cell above $c$ does not belong to $R$. Consider two of the chosen cells. If they lie in the same row, there is a cell outside $R$ between them, since they belong to different runs.
+If they lie in different rows, the box that they span contains the cell above the lower one, which is outside $R$. So the chosen cells form an antirectangle. This is a special case of \cite[Lemma~4]{Franzblau89}.
+\end{proof}
+
+The two proofs give $\theta(R)\le2\alpha(R)+(h-s)-1$: every shifted pair makes up for one hole.
+
+\begin{proof}[Proof of Theorem~\ref{thm:thin}]
+Consider the bipartite graph whose vertices are the runs of $R$ and the runs of the columns of $R$, and whose edges are the cells: every cell joins the row run and the column run that contain it. Let $r$ be the largest number of cells no two of which lie in a common row run or column run. By K\H{o}nig's theorem, $R$ is covered by $r$ row runs and column runs. These are rectangles, so $\theta(R)\le r$.
+
+Let $M$ be a set of $r$ cells no two of which lie in a common run. We claim that for each $u=(x,y)\in M$ there are at most $3(w-1)$ cells $v=(x+i,y+j)\in M$ with $j\ge0$, $v\ne u$, such that $u$ and $v$ lie in a common rectangle in $R$. Let $v$ be such a cell. Then the box spanned by $u$ and $v$ is contained in $R$. We have $i\ne0$ and $j\ne0$, since otherwise $u$ and $v$ would lie in a common run. By assumption, $j\le w-1$ or $|i|\le w-1$.
+For fixed $j$, the cell $v$ lies in the row run that contains $(x,y+j)$, because the box contains all cells between them. This run contains at most one cell of $M$. Hence there are at most $w-1$ cells $v$ with $j\le w-1$. In the same way, for fixed $i$ the cell $v$ lies in the column run that contains $(x+i,y)$. So there are at most $2(w-1)$ cells $v$ with $|i|\le w-1$. This proves the claim.
+
+Now we go through the cells of $M$ from top to bottom. We take the first cell $u$. All remaining cells lie in the row of $u$ or below it, so at most $3(w-1)$ of them lie in a common rectangle with $u$. We delete these, take the next remaining cell, and so on. The cells that we take form an antirectangle with at least $r/(3w-2)$ cells. Therefore $\alpha(R)\ge r/(3w-2)\ge\theta(R)/(3w-2)$.
+\end{proof}
+
+%=====================================================================
+\section{More on holes}\label{sec:moreholes}
+
+In this section we study how the holes enter the bound of Theorem~\ref{thm:holes}. First we bound the number of holes by a quadratic function of $\alpha$, and by a linear one if the holes are in general position. Then we consider the smallest possible holes, single missing cells: if no two of them share a row or a column, then $\theta\le2\alpha$, but without this condition the question of Erd\H{o}s is as hard as for all regions.
+Finally, we show that a bound of the form $\theta\le C\alpha+f(h)$ with a sublinear function $f$ would already imply that $\theta/\alpha$ is bounded. Top and bottom runs are defined in Section~\ref{sec:upper}.
+
+\subsection{The number of holes}
+
+\begin{lemma}\label{lem:row}
+Let $r$ be the number of runs in a row $y$, let $t'$ be the number of top runs in the rows below $y$, and let $b'$ be the number of bottom runs in the rows above $y$. Then $r+t'+b'\le\alpha(R)$.
+\end{lemma}
+
+\begin{proof}
+We choose one cell in every run in row $y$, in every top run below row $y$ a cell such that the cell above it is not in $R$, and in every bottom run above row $y$ a cell such that the cell below it is not in $R$. Consider two of the chosen cells. If they lie in the same row, they belong to different runs, and there is a cell outside $R$ between them.
+If they lie in different rows and the lower one lies below row $y$, then the box that they span contains the cell above the lower one. Otherwise the upper one lies above row $y$, and the box contains the cell below the upper one. In both cases this cell is outside $R$. Hence the chosen cells form an antirectangle.
+\end{proof}
+
+For every hole $H$ we choose a cell in the lowest row of $H$ and a cell in the highest row of $H$. The cell directly below the first one is not in $H$. It belongs to $R$, since otherwise it would be a cell of the complement that is adjacent to $H$. Let $D(H)$ be the run that contains it. In the same way, let $U(H)$ be the run that contains the cell directly above
+the second chosen cell. Then $D(H)$ is a top run and $U(H)$ is a bottom run. These runs may depend on the chosen cells. We fix one choice for every hole; the results below hold for each choice.
+
+\begin{theorem}\label{thm:number}
+Let $R$ be a region with $h\ge1$ holes, connected or not, and let $k$ be the largest number of holes that have the same run $D(H)$ or the same run $U(H)$. Then
+\[
+h\le k\,(\alpha(R)-k-2) .
+\]
+Hence $h\le\bigl\lfloor\frac14(\alpha(R)-2)^2\bigr\rfloor$ for every region with $h\ge0$ holes. For every value $\alpha(R)\ge4$ there are connected regions without corner contacts for which equality holds in both bounds.
+\end{theorem}
+
+\begin{proof}
+Turning the region upside down exchanges $D$ and $U$. Therefore we may assume that there are holes $H_1,\dots,H_k$ with $D(H_1)=\dots=D(H_k)$. Let $y$ be the row directly above this run. It is the lowest row of each of these $k$ holes and contains the $k$ cells chosen there. Between two of these cells there is a cell of $R$ in row $y$, since otherwise the two holes would be the same.
+There is also a cell of $R$ to the left of all of them and one to the right of all of them, since holes are bounded. So row $y$ contains at least $k+1$ runs. We define $t'$ and $b'$ as in Lemma~\ref{lem:row}.
+
+If the lowest row of a hole $H$ is $y$ or lies below $y$, then $D(H)$ is a top run below row $y$. Hence there are at most $kt'$ such holes. Let $h'$ be the number of the other holes. For each of them, $U(H)$ is a bottom run above row $y$. This is also true for $H_1,\dots,H_k$, which are not among the $h'$ holes. Therefore $h'+k\le kb'$. With Lemma~\ref{lem:row} we get
+\[
+h\le kt'+kb'-k\le k\bigl(\alpha(R)-(k+1)\bigr)-k=k\,(\alpha(R)-k-2)\le\tfrac14(\alpha(R)-2)^2 .
+\]
+
+For the last claim, let $i,j\ge2$. We take a rectangle with $2i+1$ rows and $2j+1$ columns, numbered from $0$, and let $R$ consist of all its cells in the $i$ rows $1,3,\dots,2i-1$ and in the $j$ columns $1,3,\dots,2j-1$; see Figure~\ref{fig:moreholes}(a). For $i=j$ this is the lattice of \cite[Fig.~4(b)]{Franzblau89}, which Franzblau used to show that the number of holes can be quadratic in $\theta$ \cite[p.~311]{Franzblau89}. The region $R$ is connected and has no corner contacts.
+It is a union of $i+j$ rectangles, so $\alpha(R)\le i+j$. The first cells of the $i$ rows and the top cells of the $j$ columns form an antirectangle: between two of the same kind there is a cell outside $R$, and the box spanned by two of different kinds contains the cell $(0,0)\notin R$. So $\alpha(R)=i+j$.
+There are $(i-1)(j-1)$ holes, and $k=j-1$, so $h=k(\alpha(R)-k-2)$. If $j-1=\lfloor\frac12(\alpha(R)-2)\rfloor$, we also have equality in the second bound.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=3.4mm,y=-3.4mm]
+\newcommand{\cells}[1]{\foreach \z in {0,...,#1} \draw[gray!60,line width=0.2pt] (0,\z)--(#1,\z) (\z,0)--(\z,#1);}
+% (a) lattice
+\foreach \r in {1,3,5} \fill[lightq] (0,\r) rectangle (7,\r+1);
+\foreach \c in {1,3,5} \fill[lightq] (\c,0) rectangle (\c+1,7);
+\cells{7}
+\foreach \r in {1,3,5} \fill (0.5,\r+0.5) circle (0.8mm);
+\foreach \c in {1,3,5} \fill (\c+0.5,0.5) circle (0.8mm);
+\node[lab] at (3.5,8) {(a)};
+% (b) single cells in different rows and columns
+\begin{scope}[shift={(10,0)}]
+\fill[lightq] (0,0) rectangle (7,7);
+\foreach \x/\y in {4/0,1/2,5/3,2/5} \fill[white] (\x,\y) rectangle (\x+1,\y+1);
+\cells{7}
+\foreach \x/\y in {4/1,1/3,5/4,2/6,0/0} \fill (\x+0.5,\y+0.5) circle (0.8mm);
+\node[lab] at (3.5,8) {(b)};
+\end{scope}
+% (c) a region and the region with new rows and columns
+\begin{scope}[shift={(20,2)}]
+\fill[lightq] (0,0) rectangle (3,3);
+\foreach \x/\y in {1/0,0/2,1/1} \fill[white] (\x,\y) rectangle (\x+1,\y+1);
+\cells{3}
+\draw[-{Stealth[length=2mm]},line width=0.5pt] (3.6,1.5) -- (5.4,1.5);
+\end{scope}
+\begin{scope}[shift={(26,0)}]
+\fill[lightq] (0,0) rectangle (7,7);
+\foreach \x/\y in {3/1,1/5,3/3} \fill[white] (\x,\y) rectangle (\x+1,\y+1);
+\cells{7}
+\end{scope}
+\node[lab] at (26.5,8) {(c)};
+\end{tikzpicture}
+\caption{(a)~The lattice with $i=j=3$, $\alpha=6$ and four holes. (b)~A square without four single cells in different rows and columns. The dots in (a) and (b) form antirectangles. (c)~The step from $R$ to $R^*$ in the proof of Theorem~\ref{thm:isolated}, for $g=1$.}\label{fig:moreholes}
+\end{figure}
+
+A union of $n\ge2$ rectangles has $\alpha\le n$, so it has at most $\lfloor\frac14(n-2)^2\rfloor$ holes, and this is best possible for $n\ge4$. That such a union can have quadratically many holes is well known. Keller and Smorodinsky \cite[Theorem~1]{KS18} proved that the union of $n$ axis-parallel rectangles in general position, of which at most $\nu$ are pairwise disjoint, has $O(n+\nu^2)$ vertices.
+
+\begin{corollary}\label{cor:general}
+Let $R$ be a connected region with $h\ge1$ holes, and let $k$ be as in Theorem~\ref{thm:number}. Then $\theta(R)\le p(R)\le2\alpha(R)+k(\alpha(R)-k-2)-1$. In particular, if the runs $D(H)$ are pairwise different and the runs $U(H)$ are also pairwise different, then
+\[
+h\le\alpha(R)-3\qquad\text{and}\qquad\theta(R)\le p(R)\le3\,\alpha(R)-4 .
+\]
+\end{corollary}
+
+\begin{proof}
+This follows from Theorem~\ref{thm:number} and the bound $p(R)\le2\alpha(R)+h-1$ in Theorem~\ref{thm:holes}. In the second case we have $k=1$.
+\end{proof}
+
+The assumption of the second part holds, for example, if no horizontal line contains the lowest sides of two holes and none contains the highest sides of two holes, and in particular if no four vertices of $R$ lie on one horizontal line, since two holes do not touch and so two such sides have four different endpoints. Under the last condition, Franzblau \cite[p.~319]{Franzblau89} remarked that $p\le3\theta$. According to \cite[p.~36]{ElKhechen09}, the survey of Bern and Eppstein \cite{BernEppstein97} contains a constant factor approximation for polygons with holes in general position, that is, if no two boundary segments are collinear.
+
+The corollary compares $p$ with $\alpha$ instead of $\theta$. The bounds for $h$ and $p$ in its second part are sharp: for $j=2$, the lattice above has $\alpha=i+2$, $h=i-1$ and $p=i+2(i+1)=3\alpha-4$. They are sharp even if no four vertices lie on one horizontal line: for $i\ge2$, the region that consists of the cells $(0,0),\dots,(0,2i+1)$, the cells $(2,1),\dots,(2,2i+2)$ and the $i$ cells $(1,2),(1,4),\dots,(1,2i)$ has the same values of $\alpha$, $h$ and $p$.
+It is a union of $i+2$ rectangles, and the cells $(0,0)$, $(1,2),(1,4),\dots,(1,2i)$ and $(2,2i+2)$ form an antirectangle.
+
+The corollary does not settle the question of Erd\H{o}s, since moving the sides of a region into general position can increase $\alpha$. For example, the lattice with $i=j\ge3$ has $\alpha=2i$, but by the corollary, a connected region with $(i-1)^2$ holes and without four vertices on one horizontal line has $\alpha\ge(i-1)^2+3>2i$.
+
+\subsection{Single missing cells}
+We now consider the smallest possible holes and delete single cells from a rectangle. If no two of them share a row or a column, the ratio $\theta/\alpha$ is at most $2$.
+
+\begin{theorem}\label{thm:single}
+Let $R$ be a nonempty region that arises from a rectangle by deleting $n\ge1$ cells, no two of them in the same row or in the same column. Then $\theta(R)\le2\,\alpha(R)$.
+\end{theorem}
+
+\begin{proof}
+The bound $\theta(R)\le2n+2$ is known, even without the assumption on rows and columns: this is part of Problem~1 of the USA TSTST 2022 \cite{TSTST22}, where points are deleted from a square; apply it to the centers of the deleted cells, and replace each rectangle of the solution by the set of cells whose centers lie in its interior. We give the argument for our case, since we need a little more.
+
+If the rectangle has only one column, then $n=1$ and $\theta(R)=\alpha(R)$. Now let there be at least two columns. Let $(x_1,y_1),\dots,(x_n,y_n)$ be the deleted cells, with $y_1<\dots<y_n$ from top to bottom. The rows $y_1,\dots,y_n$ contain at most $2n$ runs. We extend them upward and downward as far as possible. These rectangles cover all cells of $R$ in the rows $y_1,\dots,y_n$. They also cover each cell $(x,y)$ with $y_j<y<y_{j+1}$, because
+no cell is deleted in the rows between $y_j$ and $y_{j+1}$: if $x\ne x_j$, the extended run through $(x,y_j)$ contains $(x,y)$, and if $x=x_j$, then $x\ne x_{j+1}$, and the extended run through $(x,y_{j+1})$ does. The rows above $y_1$ form a rectangle, if there are any, and so do the rows below $y_n$. Hence $\theta(R)\le2n+2$, and $\theta(R)\le2n$ if $y_1$ is the first and $y_n$ the last row.
+
+Suppose that there is a row below $y_n$. The cells directly below the $n$ deleted cells belong to $R$, because no other cell is deleted in their columns. We choose these $n$ cells and a cell of $R$ in the first row; see Figure~\ref{fig:moreholes}(b). These $n+1$ cells lie in different rows, and the cell directly above each of them is not in $R$. As in the proof of Theorem~\ref{thm:holes}, they form an antirectangle. So $\theta(R)\le2n+2\le2\alpha(R)$.
+If there is a row above $y_1$, we turn the region upside down. In the remaining case, $\theta(R)\le2n$. If $n=1$, there is only one row, and $\theta(R)=\alpha(R)$. If $n\ge2$, we choose the cells directly below the first $n-1$ deleted cells and a cell of $R$ in the first row, and we get $\theta(R)\le2n\le2\alpha(R)$.
+\end{proof}
+
+If the deleted cells may share rows and columns, the question becomes as hard as for all regions, no matter how far apart they are otherwise. (Anil Kumar and Ramesh \cite[p.~1510]{AKR03} also pass from general holes to single points, in the analysis of their algorithm.)
+
+\begin{theorem}\label{thm:isolated}
+Let $g\ge1$ be an integer, and let $\mathcal S_g$ be the class of all regions that arise from a rectangle by deleting finitely many cells (possibly none) in the following way: between any two rows that contain deleted cells, and also above the first and below the last such row, there are at least $g$ rows without deleted cells, and the same holds for columns. If $\theta\le C\alpha$ for all regions in $\mathcal S_g$, then $\theta\le5C\alpha$ for all regions.
+\end{theorem}
+
+\begin{proof}
+Let $R$ be a region, $\alpha=\alpha(R)$, and let $B$ be the smallest rectangle that contains $R$. Let $(a,y)$ and $(a',y')$ be the first cells of two runs with $a<a'$. The box spanned by them contains the cell $(a'-1,y')$, which is not in $R$. Hence first cells of runs that lie in different columns form an antirectangle, and at most $\alpha$ columns contain first cells of runs. The first column of $B$ is one of them. By symmetry, at most
+$\alpha$ columns contain last cells of runs, among them the last column of $B$. If some row of $B$ contains a cell of $R$ in only one of the columns $x$ and $x+1$, then a run ends in column $x$ or begins in column $x+1$. Therefore there are at most $2\alpha-2$ such pairs of consecutive columns. If two consecutive columns contain cells of $R$ in exactly the same rows, we can delete one of them and close the gap. This changes neither $\theta$ nor $\alpha$. The same holds for rows.
+So we may assume that $B$ has at most $2\alpha-1$ columns and at most $2\alpha-1$ rows.
+
+Now we insert $g$ new columns between any two consecutive columns of $B$, and also before the first and after the last one, and we do the same with rows. Let $R^*$ consist of all cells of the new rectangle except the cells of $B$ that do not belong to $R$; see Figure~\ref{fig:moreholes}(c). Then $R^*$ belongs to $\mathcal S_g$.
+
+A rectangle in $R^*$ meets the old cells in a rectangle in $R$, or not at all. Hence $\theta(R)\le\theta(R^*)$. Now consider an antirectangle in $R^*$. The new rows form at most $2\alpha$ rectangles in $R^*$, and so do the new columns. Each of them contains at most one cell of the antirectangle. All other cells of the antirectangle are cells of $R$, and no two of them lie in a common rectangle in $R$, because the box that they span in $R^*$ contains besides cells of $B$ only new cells.
+Therefore $\alpha(R^*)\le\alpha+4\alpha$, and $\theta(R)\le\theta(R^*)\le C\alpha(R^*)\le5C\alpha$.
+\end{proof}
+
+\subsection{Sublinear functions of the number of holes}
+If one could replace $h$ in Theorem~\ref{thm:holes} by a sublinear function of $h$, then $\theta/\alpha$ would be bounded:
+
+\begin{proposition}\label{prop:sublinear}
+Let $C\ge0$, and let $f$ be a nonnegative function with $f(n)/n\to0$ for $n\to\infty$. If $\theta(R)\le C\alpha(R)+f(h)$ for every connected region $R$ with $h$ holes, $h\ge0$, then $\theta(R)\le(2C+1)\,\alpha(R)$ for every region $R$.
+\end{proposition}
+
+\begin{proof}
+We may assume that $R$ is connected, since $\theta$ and $\alpha$ add up over the components. We place $N$ copies of $R$ one above the other, with one free row between consecutive copies, and move them sideways such that in each free row some cell shares sides with cells of both copies. We add these $N-1$ cells and get a connected region $R_N$. It has $Nh$ holes. Indeed, no new hole arises: a cell outside $R_N$ that touches an added cell lies in the free row or touches another cell of this row that is outside $R_N$, and from there we can go along the row to infinity. Clearly,
+$\alpha(R_N)\le N\alpha(R)+N-1$. A rectangle in $R_N$ that contains an added cell has only one column. Hence, in a minimum cover, at most one rectangle meets both copies next to a given added cell, because we could replace all such rectangles by a single one. At least $\theta(R)$ rectangles of this cover meet a given copy. A rectangle that meets $j\ge1$ copies contains the $j-1$ added cells between them, and no added cell is counted for two rectangles in this way.
+Therefore
+\[
+N\theta(R)\le\theta(R_N)+N-1\le C\bigl(N\alpha(R)+N-1\bigr)+f(Nh)+N-1 .
+\]
+We divide by $N$ and let $N\to\infty$. This gives $\theta(R)\le C\alpha(R)+C+1\le(2C+1)\alpha(R)$.
+\end{proof}
+
+This argument does not apply to bounds of the form $C(\alpha+\sqrt{\alpha h})$, since $\alpha$ and $h$ grow by about the same factor if we join copies.
+
+%=====================================================================
+\section{Open questions}\label{sec:open}
+
+(1) Let us put together the rectangles that \PE{} yields in the two directions, and then delete, as long as possible, rectangles that are contained in the union of the others. The result depends on the order of the deletions. One can first delete all rectangles of one direction, and so Theorem~\ref{thm:deletion} shows that a bad order may leave more than $C\theta$ rectangles, for every number $C$. Is there a number $C$ such that some order always leaves at most $C\theta$ rectangles? In other words, does every region have a cover by at most $C\theta$ rectangles, each of which arises by extending a run of a row vertically or a run of a column horizontally?
+
+(2) What is the order of magnitude of the largest ratio $\pb/\theta$ for regions with $\theta\le s$? By Section~\ref{sec:both} it lies between $\log\log\log s$ and $\sqrt{\log s}$, up to constant factors. If covered rectangles are deleted, then the upper bound remains valid, but Theorem~\ref{thm:deletion} gives no explicit lower bound.
+
+(3) What is the smallest $\theta$ for which $\pb>3\theta$ is possible?
+
+(4) Is $\theta/\alpha$ bounded (Erd\H{o}s)? Is there a region with $\theta/\alpha\ge\frac32$? For regions without holes, the ratio is less than $2$ \cite{Gyori85}, and we do not know how close to $2$ it can come.
+
+%=====================================================================
+\section{Formal verification}\label{sec:lean}
+
+Theorems~\ref{thm:growth}, \ref{thm:threehalves}, \ref{thm:both} and~\ref{thm:deletion} and Lemma~\ref{lem:deletion} have been proved in Lean~4 \cite{Lean4} with the library Mathlib \cite{Mathlib}. For Theorems~\ref{thm:growth} and~\ref{thm:both} this includes the consequence that no constant factor is possible, and for Theorem~\ref{thm:threehalves} the consequence that $\theta/\alpha$ can be arbitrarily close to $\frac32$.
+The definitions are those of Section~\ref{sec:intro}: a region is a finite nonempty set of cells, $\theta$ is the smallest number of rectangles in a cover and $\alpha$ the largest size of an antirectangle, and \PE{} is written out as cutting along all horizontal chords from reflex corners, extending the pieces, and deleting repeated rectangles.
+For Theorem~\ref{thm:deletion} and Lemma~\ref{lem:deletion}, the rules (i) and (ii) are written out as well: rectangles are deleted one at a time, in any order, until no further deletion is possible.
+Nothing in the formal proof is left open, and its only axioms are the three standard ones of Lean, \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+Lean's separate checker, \texttt{leanchecker}, has also replayed all files of the proof.
+What remains to be judged by a reader is whether the formal statements say the same as these four theorems and the lemma; for this only one short file has to be read, \texttt{Challenge.lean} in the folder \texttt{lean} of the repository.
+
+For Theorem~\ref{thm:threehalves}, the regions in the formal proof are the regions $S_{m,n}$ of Section~\ref{sec:threehalves}; both equalities are proved for them. The proof is the one given there, with other distinctions of cases; the reflection is not used.
+The remarks after the proof, on the numbers of cells, on the smallest regions with a given ratio and on the limit for fixed $m$, are not a part of the formal proof.
+
+For Theorems~\ref{thm:growth} and~\ref{thm:both}, the formal proof follows Sections~\ref{sec:runs} to~\ref{sec:both}, but its regions are not exactly the regions $P_m$ and $Q_m$: the inserted copies are interleaved in another order between the windows, condition (H4) is not used, and in Section~\ref{sec:both} the smallest box around the region takes the place of the square $[0,n)\times[0,n)$.
+So Lean verifies these two theorems, but not every sentence of these sections; in particular, it does not contain the equality $|D(P_m)|=(1+\frac12H_{m+1})k_m$.
+
+The formal proof of Theorem~\ref{thm:deletion} follows Section~\ref{sec:deletion}, but with other plans. All early rectangles start at the same time, and all late rectangles end at the same time, so every state is a middle state. There is one base copy for every pair of an early and a late rectangle, and there are $2A$ inserted copies for every node. So the number of copies is $A(A+2N)$ instead of $A+2N$; this does not change the quotients that matter for the growth. The first plan has four rectangles instead of three.
+Pairs with a left end $p_j^+$ or a right end $q_j^-$ are not counted, so condition (L2) and Remark~\ref{rem:list} are not needed. Of Lemmas~\ref{lem:columns} and~\ref{lem:seen} only as much is proved as is used, and Proposition~\ref{prop:gamma} is derived from the divergence of the harmonic series, without Lemma~\ref{lem:beta} and without the Borel--Cantelli lemma.
+The equality for $|E'|$ in Proposition~\ref{prop:list}, the numbers for the regions $\Ph_m$, and the values of $\pst$ that are mentioned after Lemma~\ref{lem:deletion} are not a part of the formal proof.
+
+Theorem~\ref{thm:small} and the results of Sections~\ref{sec:small} and~\ref{sec:fourthirds} to~\ref{sec:moreholes}, among them Theorems~\ref{thm:holes} and~\ref{thm:thin}, have not been verified in this way.
+
+%=====================================================================
+\section*{Use of artificial intelligence}
+The author started and directed this work. Claude, a language model by Anthropic, was used throughout: in the search for the examples and the proofs, for the programs and the formal proofs, and in writing the text. Theorems~\ref{thm:growth}, \ref{thm:threehalves}, \ref{thm:both} and~\ref{thm:deletion} and Lemma~\ref{lem:deletion} have been verified in the proof assistant Lean (Section~\ref{sec:lean}); the other results have not. The author takes responsibility for the content.
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}

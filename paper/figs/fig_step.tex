@@ -1,0 +1,28 @@
+% the step from P to P' (drawn by hand)
+\begin{tikzpicture}[x=9mm,y=-7mm]
+% band in which C_t runs
+\fill[black!9] (-0.6,1.6) rectangle (12.2,3.4);
+\draw[line width=0.3pt] (-0.6,1.6) -- (12.2,1.6) (-0.6,3.4) -- (12.2,3.4);
+% blocks of the base copies
+\foreach \x in {1.4,7.2}{\draw[line width=0.3pt,dash pattern=on 2pt off 1.5pt] (\x,-0.35) -- (\x,6.7) (\x+3.4,-0.35) -- (\x+3.4,6.7);}
+% base nodes
+\foreach \x in {1.4,7.2}{\draw[fill=darkq,line width=0.7pt] (\x+0.6,0.8) rectangle (\x+2.0,5.1);}
+% stubs
+\foreach \x in {1.4,7.2}{\draw[fill=white,line width=0.7pt] (\x+1.7,2.2) rectangle (\x+2.5,6.5);}
+\foreach \x in {1.4,7.2}{\draw[line width=0.7pt,densely dotted] (\x+2.0,2.2) -- (\x+2.0,5.1);}
+% labels
+\node[lab] at (3.1,-0.7) {base copy $B_1$};
+\node[lab] at (8.9,-0.7) {base copy $B_2$};
+\node[lab] at (0.35,2.5) {$C_tY_0$};
+\node[lab] at (6.0,2.5) {$C_tY_1$};
+\node[lab] at (11.4,2.5) {$C_tY_2$};
+\node[lab,anchor=west] at (12.3,2.5) {$C_t$ runs};
+\node[lab,anchor=west] at (12.3,0.8) {node $t$ starts};
+\draw[line width=0.3pt] (10.75,0.8) -- (12.2,0.8);
+\node[lab,anchor=west] at (12.3,6.5) {postponed ends};
+\draw[line width=0.3pt] (9.8,6.5) -- (12.2,6.5);
+\node[lab] at (2.55,4.3) {$B_1t$};
+\node[lab] at (8.35,4.3) {$B_2t$};
+\node[lab,anchor=west] at (3.92,5.9) {$C_tx_1$};
+\node[lab,anchor=west] at (9.72,5.9) {$C_tx_2$};
+\end{tikzpicture}

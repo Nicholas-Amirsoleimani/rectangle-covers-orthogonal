@@ -1,0 +1,306 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Covering orthogonal polygons with rectangles: Franzblau's heuristic, and regions with ratio close to 3/2"
+  description: >-
+    Lean 4 and Mathlib proofs of four theorems on covering orthogonal polygons with few rectangles.
+    The first three show that a well-known heuristic has no constant approximation factor. The heuristic Partition/Extend (D. S.
+    Franzblau, 1989) cuts a polygon on the integer grid along all horizontal chords from reflex
+    corners, extends every piece upward and downward as far as possible, and deletes repeated
+    rectangles. Franzblau conjectured that it yields at most 3 theta rectangles, where theta is the
+    smallest possible number, and also that it yields at most a constant times theta. Both
+    conjectures are false. For every m there is a connected region without corner contacts that is a
+    union of k <= 2^(2^m) rectangles, for which the heuristic yields at least
+    (1 + H(m+1)/2) k rectangles, where H(n) = 1 + 1/2 + ... + 1/n. For other regions, both the
+    horizontal and the vertical version yield at least 2/5 (1 + H(m+1)/2) theta rectangles. So the
+    ratio is unbounded even for the better one of the two covers. The regions come from a recursive
+    construction. The proof counts the different sets of columns of maximal horizontal runs of cells,
+    which is a lower bound for the number of rectangles of the heuristic. Franzblau also suggested
+    deleting rectangles that are contained in the union of narrower rectangles of the cover. A lemma
+    shows that the remaining rectangles do not depend on the order of the deletions, and that they are
+    the same if a rectangle may be deleted as soon as the other ones cover it. The third theorem shows
+    that the ratio is unbounded even after these deletions, and even for the better one of the two
+    directions. Its regions come from a second recursive construction. The fourth theorem compares
+    theta with alpha, the largest number of cells of which no two lie in a common rectangle in the
+    region: for all m, n >= 1 there is a connected region without corner contacts with
+    theta = n(3m+4) and alpha = n(2m+4)+m. So theta/alpha can be arbitrarily close to 3/2. Erdős asked
+    whether theta/alpha is bounded; this question is open and is not answered here.
+  authors:
+    - "Nicholas Amirsoleimani"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Nicholas Amirsoleimani"
+
+classification:
+  arxiv: [cs.CG, cs.DS, math.CO]
+  msc2020: [68W25, 05B50, 52C15, 68U05]
+
+sources:
+  - title: "Covering orthogonal polygons with rectangles: Franzblau's heuristic and a question of Erdős"
+    authors:
+      - "Nicholas Amirsoleimani"
+    type: paper
+    location: "paper/main.pdf in this repository (38 pages, 23 December 2026), Theorems 1.1, 1.3, 5.1 and 6.3 and Lemma 6.2"
+    relationship: formalizes
+    note: >-
+      Theorems 1.1 and 5.1 are proved here, together with the consequence that no constant factor is
+      possible, Lemma 6.2, Theorem 6.3, and Theorem 1.3, for the regions of the paper, together with the
+      consequence that theta/alpha can be arbitrarily close to 3/2. The other results of the paper are not (see status). The paper is a preprint. It has
+      not been peer reviewed, and no human expert has checked it yet.
+    license: "CC-BY-4.0"
+    author_endorsement: participated
+  - title: "Performance guarantees on a sweep-line heuristic for covering rectilinear polygons with rectangles"
+    authors:
+      - "D. S. Franzblau"
+    type: paper
+    id: "doi:10.1137/0402027"
+    location: "SIAM Journal on Discrete Mathematics 2(3), 1989, 307-321"
+    relationship: background
+    note: >-
+      The heuristic, and the two conjectures that are refuted here: at most 3 theta rectangles
+      (p. 308), and a constant factor for every polygon (p. 319). The paper proves the upper bound
+      O(theta log theta). It suggests using the heuristic horizontally and vertically and taking the
+      better cover (p. 319); the two theorems franzblau_both_growth and franzblau_both_unbounded
+      concern this version. It also suggests deleting rectangles that are contained in the union of
+      narrower ones (p. 319); deletion_order_irrelevant and deletion_unbounded concern this version.
+  - title: "Covering rectilinear polygons with axis-parallel rectangles"
+    authors:
+      - "V. S. Anil Kumar"
+      - "H. Ramesh"
+    type: paper
+    id: "doi:10.1137/S0097539799358835"
+    location: "SIAM Journal on Computing 32(6), 2003, 1509-1541"
+    relationship: background
+    note: >-
+      Analyzes the same heuristic with rows and columns exchanged and proves the upper bound
+      O(sqrt(log l)) for the factor, where l is the number of horizontal lines that contain an edge.
+      As l <= 2 theta, this gives O(sqrt(log theta)). Asks (p. 1539) whether there are polygons for which the
+      number of necessary strips is not bounded by a constant times the size of a smallest cover.
+      The regions of franzblau_both_growth are such polygons.
+  - title: "Covering regions by rectangles"
+    authors:
+      - "Seth Chaiken"
+      - "Daniel J. Kleitman"
+      - "Michael Saks"
+      - "James Shearer"
+    type: paper
+    id: "doi:10.1137/0602042"
+    location: "SIAM Journal on Algebraic and Discrete Methods 2(4), 1981, 394-410"
+    relationship: background
+    note: >-
+      Reports the question of Erdős whether theta/alpha is bounded (p. 398). The question is open.
+      The theorem three_halves gives regions with a ratio arbitrarily close to 3/2.
+  - title: "Rectangle covers revisited computationally"
+    authors:
+      - "Laura Heinrich-Litan"
+      - "Marco E. Lübbecke"
+    type: paper
+    id: "doi:10.1145/1187436.1216583"
+    location: "ACM Journal of Experimental Algorithmics 11, 2007, Article 2.6"
+    relationship: background
+    note: "Mentions the bound 3 theta as a conjecture of Franzblau."
+
+related_formalizations: []
+
+status:
+  scope: >-
+    Proved in full: Theorem 1.1 of the paper, Theorem 5.1, and for each of them the consequence that
+    no constant factor is possible; Lemma 6.2 and Theorem 6.3, on the heuristic with covered
+    rectangles deleted; Theorem 1.3, with both equalities, and the consequence that
+    theta/alpha can be arbitrarily close to 3/2 (and is smaller than 3/2 for these regions). The heuristic is written out as cutting and extending;
+    RectangleCovers/Faithful.lean proves that the cuts are the chords from reflex corners, that the
+    pieces are rectangles, that they are extended as far as possible, and that the result covers the
+    region. RectangleCovers/DelFaithful.lean proves Lemma 6.1(b), which describes private cells by runs,
+    and that p* is the smallest number of rectangles of the heuristic that cover the region.
+    RectangleCovers/ThreeFaithful.lean proves that the regions in the proof of Theorem 1.3 are
+    the regions of the paper. Not formalized: the equality for the number of runs of the regions of the paper; the
+    region with 52 rectangles (Theorem 1.2) and Section 7; the equality in Proposition 6.6, the numbers
+    and the figure for the first regions in Section 6, and the values of p* that this section mentions;
+    the remarks after the proof of Theorem 1.3
+    on numbers of cells, smallest regions and limits; the region with 152 cells (Section 9); the upper
+    bounds in the paper (Theorems 1.4 and 1.5, Section 10); the results on holes (Section 11); the
+    known upper bounds for the heuristic.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+  main_results:
+    - declaration: RectangleCovers.franzblau_growth
+      file: Solution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+    - declaration: RectangleCovers.franzblau_unbounded
+      file: Solution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+    - declaration: RectangleCovers.franzblau_both_growth
+      file: Solution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+    - declaration: RectangleCovers.franzblau_both_unbounded
+      file: Solution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+    - declaration: RectangleCovers.deletion_order_irrelevant
+      file: Solution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+    - declaration: RectangleCovers.deletion_unbounded
+      file: Solution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+    - declaration: RectangleCovers.three_halves
+      file: Solution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+    - declaration: RectangleCovers.close_to_three_halves
+      file: Solution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      models: ["Claude Opus 5.6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        AI agents with access to the Lean compiler, Mathlib and a shell wrote the Lean files in
+        December 2026, from the written proof in the paper and under the author's direction. The same
+        system wrote Challenge.lean, Solution.lean and a draft of this file.
+      cost:
+        spend_usd: "subscription-based"
+        hardware: "two laptops"
+    - method: agent
+      models: ["Claude Opus 5.6", "Claude Fable 5.2"]
+      framework: "Claude Code"
+      tool_setup: >-
+        Used in the search for the constructions and their proofs, and for programs that test the
+        constructions on examples. The formal proof does not depend on these programs.
+      cost:
+        spend_usd: "subscription-based"
+        hardware: "two laptops"
+  notes: >-
+    The author started and directed the work and takes responsibility for it. Claude, a language
+    model by Anthropic, was used throughout: in the search for the proof, for the programs and the
+    formal proof, and in writing the text of the paper. The proof uses no native_decide and no
+    axioms beyond the three standard ones.
+
+fidelity:
+  divergences: >-
+    (1) A region is a finite nonempty set of cells of the integer grid, as in the paper. That
+    connected regions without corner contacts are the same as orthogonal polygons whose boundary
+    consists of disjoint simple polygons is a remark in the paper and not a part of the formal
+    proof. (2) The vertical version of the heuristic is the horizontal version for the region with
+    rows and columns exchanged. (3) For Theorems 1.1 and 5.1 the regions are not exactly those of the paper: in the recursive
+    step the inserted copies are interleaved in another order between the windows; admissible plans
+    are defined without condition (H4) of the paper; for Theorem 5.1 the construction starts from the
+    smallest box around the region instead of a fixed square. The statements do not depend on this.
+    For Theorem 1.3 the regions are those of the paper. For Theorem 6.3 they are not: in the
+    recursive step there is a base copy for every pair of an early and a late rectangle, and the number
+    of the inserted copies grows in the same proportion; all early rectangles start in the first row, and
+    all late ones end in the last row; the first plan has four rectangles instead of three; pairs that
+    begin with the left side of a late rectangle or end with the right side of an early one are not
+    counted; and the growth follows from a harmonic sum instead of the Borel-Cantelli lemma. The
+    statement does not depend on this. (4) For the number of runs only the inequality
+    is proved that the theorems need. The paper also states equality. The same holds for the number of
+    pairs in Proposition 6.6. (5) Theorem 1.3 is stated for
+    some region, as in the paper; that the equalities hold for the regions S_{m,n} of Section 8 is
+    proved in RectangleCovers/ThreeMain.lean and RectangleCovers/ThreeFaithful.lean.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Claude Opus 5.6 (separate sessions that had not written the statements they read; for each of the four theorems)"
+  notes: >-
+    No human expert has reviewed the formal proof, its statements or the paper. A separate AI session
+    compared the definitions and the statement of Theorem 1.1 with the words of the paper, compared
+    the definitions with a program of its own on small regions, and proved the lemmas in
+    RectangleCovers/Faithful.lean. Another one compared RectangleCovers/BothStatement.lean with
+    Section 5 of the paper, and Partition/Extend on the region with rows and columns exchanged with a
+    program for the vertical version on small regions; it had no access to Lean. A third one compared
+    RectangleCovers/ThreeStatement.lean with the paper, computed theta and alpha of the first regions
+    with a program of its own, and proved the lemmas in RectangleCovers/ThreeFaithful.lean, among them
+    the theorem close_to_three_halves; a fourth one, without access to Lean, read the statement of this
+    theorem. A fifth one compared RectangleCovers/DelStatement.lean with Section 6 of the paper, tested
+    the definitions and the lemma with a program of its own on small regions, and proved the lemmas in
+    RectangleCovers/DelFaithful.lean; it also added the last sentence of Lemma 6.2, which had been missing in
+    the formal statement. A sixth one, without access to Lean, compared the completed file with the paper
+    once more and tested it with another program. The files as they
+    are here were built from the sources and replayed with leanchecker on 23 December 2026.
+
+alignment:
+  namespace: "RectangleCovers"
+  statements:
+    - source: "Paper, Theorem 1.1"
+      lean: "RectangleCovers.franzblau_growth"
+      module: "Solution"
+      status: "proved"
+      note: "A compared theorem. Its statement is the proposition RectangleCovers.Growth."
+    - source: "Paper, Section 1.2: no constant factor is possible (Franzblau 1989, pp. 308 and 319, refuted)"
+      lean: "RectangleCovers.franzblau_unbounded"
+      module: "Solution"
+      status: "proved"
+      note: "A compared theorem. Its statement is the proposition RectangleCovers.Unbounded."
+    - source: "Paper, Theorem 5.1"
+      lean: "RectangleCovers.franzblau_both_growth"
+      module: "Solution"
+      status: "proved"
+      note: "A compared theorem. Its statement is the proposition RectangleCovers.BothGrowth."
+    - source: "Paper, Section 5: no constant factor is possible for the better one of the two covers"
+      lean: "RectangleCovers.franzblau_both_unbounded"
+      module: "Solution"
+      status: "proved"
+      note: "A compared theorem. Its statement is the proposition RectangleCovers.BothUnbounded."
+    - source: "Paper, Lemma 6.2"
+      lean: "RectangleCovers.deletion_order_irrelevant"
+      module: "Solution"
+      status: "proved"
+      note: "A compared theorem. Its statement is the proposition RectangleCovers.OrderIrrelevant."
+    - source: "Paper, Theorem 6.3"
+      lean: "RectangleCovers.deletion_unbounded"
+      module: "Solution"
+      status: "proved"
+      note: "A compared theorem. Its statement is the proposition RectangleCovers.Deletion, for natural numbers c. It speaks about everything that can remain after the deletions, and about p*."
+    - source: "Paper, Theorem 1.3"
+      lean: "RectangleCovers.three_halves"
+      module: "Solution"
+      status: "proved"
+      note: "A compared theorem. Its statement is the proposition RectangleCovers.ThreeHalves."
+    - source: "Paper, Section 1.3: theta/alpha can be arbitrarily close to 3/2"
+      lean: "RectangleCovers.close_to_three_halves"
+      module: "Solution"
+      status: "proved"
+      note: "A compared theorem. Its statement is written out. It also says that the ratio is smaller than 3/2."
+    - source: "Paper, inequality (2.1)"
+      lean: "RectangleCovers.card_le_pBar"
+      module: "RectangleCovers.Cells"
+      status: "proved"
+      note: "The only property of the heuristic that the proofs of Theorems 1.1 and 5.1 use. Not among the compared theorems."
+    - source: "Paper, Proposition 3.3"
+      lean: "RectangleCovers.Plan.Good.step, RectangleCovers.Plan.card_D_step"
+      module: "RectangleCovers.StepGood, RectangleCovers.StepCount"
+      status: "proved"
+      note: "The recursive step. Not among the compared theorems."
+    - source: "Paper, Lemma 6.1(b) and the remarks after Lemma 6.2"
+      lean: "RectangleCovers.private_iff, RectangleCovers.pStar_least, RectangleCovers.theta_le_pStar, RectangleCovers.pStar_le_pBar, RectangleCovers.remains_many"
+      module: "RectangleCovers.DelFaithful"
+      status: "proved"
+      note: "Not needed by the theorems and not among the compared ones."
+    - source: "Paper, Proposition 6.6 (with 'at least' for the number of pairs) and Lemma 6.11"
+      lean: "RectangleCovers.TPlan.Good.step, RectangleCovers.TPlan.card_Es_step, RectangleCovers.TPlan.HubsGood.next_good"
+      module: "RectangleCovers.DelStep, RectangleCovers.DelCount, RectangleCovers.DelHubs"
+      status: "proved"
+      note: "The recursive step, for the plans used in Lean. Not among the compared theorems."
+    - source: "Paper, Proposition 6.13"
+      lean: "RectangleCovers.Numbers.unbounded"
+      module: "RectangleCovers.DelNum"
+      status: "proved"
+      note: "The growth, with another proof. Not among the compared theorems."
+    - source: "Paper, Section 8: theta and alpha of the regions S_{m,n}"
+      lean: "RectangleCovers.theta_S, RectangleCovers.alpha_S, RectangleCovers.Three.mem_S_paper"
+      module: "RectangleCovers.ThreeMain, RectangleCovers.ThreeFaithful"
+      status: "proved"
+      note: "The equalities for the regions of the paper, and that the regions are the same. Not among the compared theorems."
+
+acknowledgements: >-
+  Lean 4 and Mathlib.

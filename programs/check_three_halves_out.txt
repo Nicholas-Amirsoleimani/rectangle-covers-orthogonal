@@ -1,0 +1,30 @@
+the gaps named in the proofs: right for m <= 15
+m = 1, n = 1: 26 cells, 1 holes, connected, no corner contact; theta = 7, alpha = 7, ratio 1.0000
+m = 1, n = 2: 51 cells, 4 holes, connected, no corner contact; theta = 14, alpha = 13, ratio 1.0769
+m = 1, n = 3: 76 cells, 7 holes, connected, no corner contact; theta = 21, alpha = 19, ratio 1.1053
+m = 1, n = 4: 101 cells, 10 holes, connected, no corner contact; theta = 28, alpha = 25, ratio 1.1200
+m = 1, n = 5: 126 cells, 13 holes, connected, no corner contact; theta = 35, alpha = 31, ratio 1.1290
+m = 2, n = 1: 62 cells, 1 holes, connected, no corner contact; theta = 10, alpha = 10, ratio 1.0000
+m = 2, n = 2: 122 cells, 5 holes, connected, no corner contact; theta = 20, alpha = 18, ratio 1.1111
+m = 2, n = 3: 182 cells, 9 holes, connected, no corner contact; theta = 30, alpha = 26, ratio 1.1538
+m = 2, n = 4: 242 cells, 13 holes, connected, no corner contact; theta = 40, alpha = 34, ratio 1.1765
+m = 2, n = 5: 302 cells, 17 holes, connected, no corner contact; theta = 50, alpha = 42, ratio 1.1905
+m = 3, n = 1: 114 cells, 1 holes, connected, no corner contact; theta = 13, alpha = 13, ratio 1.0000
+m = 3, n = 2: 225 cells, 6 holes, connected, no corner contact; theta = 26, alpha = 23, ratio 1.1304
+m = 3, n = 3: 336 cells, 11 holes, connected, no corner contact; theta = 39, alpha = 33, ratio 1.1818
+m = 3, n = 4: 447 cells, 16 holes, connected, no corner contact; theta = 52, alpha = 43, ratio 1.2093
+m = 3, n = 5: 558 cells, 21 holes, connected, no corner contact; theta = 65, alpha = 53, ratio 1.2264
+m = 4, n = 1: 182 cells, 1 holes, connected, no corner contact; theta = 16, alpha = 16, ratio 1.0000
+m = 4, n = 2: 360 cells, 7 holes, connected, no corner contact; theta = 32, alpha = 28, ratio 1.1429
+m = 4, n = 3: 538 cells, 13 holes, connected, no corner contact; theta = 48, alpha = 40, ratio 1.2000
+m = 4, n = 4: 716 cells, 19 holes, connected, no corner contact; theta = 64, alpha = 52, ratio 1.2308
+m = 4, n = 5: 894 cells, 25 holes, connected, no corner contact; theta = 80, alpha = 64, ratio 1.2500
+m = 5, n = 1: 266 cells, 1 holes, connected, no corner contact; theta = 19, alpha = 19, ratio 1.0000
+m = 5, n = 2: 527 cells, 8 holes, connected, no corner contact; theta = 38, alpha = 33, ratio 1.1515
+m = 5, n = 3: 788 cells, 15 holes, connected, no corner contact; theta = 57, alpha = 47, ratio 1.2128
+m = 5, n = 4: 1049 cells, 22 holes, connected, no corner contact; theta = 76, alpha = 61, ratio 1.2459
+m = 5, n = 5: 1310 cells, 29 holes, connected, no corner contact; theta = 95, alpha = 75, ratio 1.2667
+fewest cells with theta/alpha > 21/17: m = 3, n = 6: 669 cells, 26 holes, connected, no corner contact; theta = 78, alpha = 63, ratio 1.2381
+fewest cells with theta/alpha > 7/5: m = 12, n = 22: 28392 cells, 295 holes, connected, no corner contact; theta = 880, alpha = 628, ratio 1.4013
+fewest cells with theta/alpha >= 5/4: m = 3, n = 8: 891 cells, 36 holes, connected, no corner contact; theta = 104, alpha = 83, ratio 1.2530
+OK

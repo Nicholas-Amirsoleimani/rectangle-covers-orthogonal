@@ -1,0 +1,20 @@
+...#.....###...
+..####...####..
+.#############.
+#########..####
+###.##########.
+###.##########.
+..####...####..
+..####...####..
+..####...####..
+.##########.###
+.##########.###
+####..#########
+.#############.
+..####...####..
+...###.....#...
+cells 152  holes 5  connected, no corner contact
+chosen cells 28  a rectangle contains one of them in a tip and no other, or at most two of one ring
+theta = 8 + 4 * 3 = 20, alpha = 8 + 4 * 2 = 16
+theta_f = 18
+OK
